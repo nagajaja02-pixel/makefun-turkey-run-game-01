@@ -8,21 +8,22 @@ GB.Physics = {
     p.jumpBuffer = controls.jump ? GB.C.JUMP_BUFFER : Math.max(0, p.jumpBuffer - dt);
     p.duck = controls.duck && p.grounded;
     if (p.duck)
-      p.squash = Math.max(p.squash, .1);
+      p.squash = Math.max(p.squash, GB.Motion.SLIDE_SQUASH);
     const groundJump = () => {
       p.vy = GB.C.JUMP;
       p.grounded = false;
       p.flapped = false;
       p.gliding = false;
-      p.stretch = .25;
+      p.stretch = GB.Motion.JUMP_STRETCH;
       p.duck = false;
       p.coyote = 0;
       p.jumpBuffer = 0;
       s.audio.sfx('jump');
-      GB.Particles.burst(s, GB.C.PLAYER_X, p.y, 8, 'dust');
+      GB.Particles.burst(s, GB.C.PLAYER_X, p.y, GB.Effects.JUMP_DUST, 'dust');
     };
     // Predict touchdown using the current descent so an early jump does not spend the flap.
-    const descentGravity = GB.C.GRAVITY * (controls.hold && p.flapped ? .28 : 1) + (controls.duck ? 2600 : 0);
+    const descentGravity = GB.C.GRAVITY * (controls.hold && p.flapped ? GB.Motion.GLIDE_GRAVITY : 1) +
+      (controls.duck ? GB.Motion.DIVE_ACCELERATION : 0);
     const landingSoon = p.vy >= 0 &&
       GB.C.GROUND - p.y <= p.vy * GB.C.JUMP_BUFFER + .5 * descentGravity * GB.C.JUMP_BUFFER ** 2;
     if (p.jumpBuffer > 0 && (p.grounded || p.coyote > 0)) {
@@ -32,27 +33,27 @@ GB.Physics = {
       p.vy = Math.min(p.vy, GB.C.FLAP);
       p.flapped = true;
       p.gliding = true;
-      p.stretch = .2;
+      p.stretch = GB.Motion.FLAP_STRETCH;
       p.jumpBuffer = 0;
       s.audio.sfx('flap');
-      GB.Particles.burst(s, GB.C.PLAYER_X, p.y - 50, 8, 'feather');
+      GB.Particles.burst(s, GB.C.PLAYER_X, p.y - GB.Layout.FLAP_BURST_Y, GB.Effects.FLAP_FEATHERS, 'feather');
     }
     const hold = controls.hold;
     let gravity = GB.C.GRAVITY;
     if (hold && p.vy < 0)
-      gravity *= .58;
+      gravity *= GB.Motion.HOLD_GRAVITY;
     if (hold && p.flapped && p.vy > 0) {
-      gravity *= .28;
-      p.vy = Math.min(p.vy, 130);
+      gravity *= GB.Motion.GLIDE_GRAVITY;
+      p.vy = Math.min(p.vy, GB.Motion.GLIDE_MAX_FALL);
     }
     if (controls.duck && !p.grounded)
-      p.vy += dt * 2600;
+      p.vy += dt * GB.Motion.DIVE_ACCELERATION;
     p.vy += gravity * dt;
     p.y += p.vy * dt;
     if (p.y >= GB.C.GROUND) {
       if (!p.grounded) {
-        p.squash = .2;
-        GB.Particles.burst(s, GB.C.PLAYER_X, GB.C.GROUND, 7, 'dust');
+        p.squash = GB.Motion.LAND_SQUASH;
+        GB.Particles.burst(s, GB.C.PLAYER_X, GB.C.GROUND, GB.Effects.LAND_DUST, 'dust');
       }
       p.y = GB.C.GROUND;
       p.vy = 0;
@@ -66,65 +67,34 @@ GB.Physics = {
       p[key] = Math.max(0, p[key] - dt);
     p.magnet = Math.max(0, p.magnet - dt);
   },
+  /** Resolve shared collision geometry, retaining the blade's wider near-miss padding. */
+  hazardBox(s, h, near = false) {
+    const dimensions = GB.Hitboxes;
+    const blade = h.type === 'knife' || h.type === 'swing';
+    const shape = dimensions.shapes[blade ? 'blade' : h.type] ||
+      dimensions.shapes[GB.Level.hazardRules[h.type]?.hitbox] || dimensions.shapes.fallback;
+    const playerWidth = s.player.duck ? dimensions.SLIDE_HALF_WIDTH : dimensions.STAND_HALF_WIDTH;
+    return {
+      width: shape.absoluteWidth ? shape.width : playerWidth + shape.width,
+      low: blade ? h.y - (near ? dimensions.KNIFE_NEAR_TOP : dimensions.KNIFE_TOP) :
+        GB.C.GROUND - (h.active && shape.activeHeight ? shape.activeHeight : shape.height),
+      high: blade ? h.y + (near ? dimensions.KNIFE_NEAR_BOTTOM : dimensions.KNIFE_BOTTOM) : GB.C.GROUND,
+      top: s.player.y - (s.player.duck ? dimensions.SLIDE_HEIGHT : dimensions.STAND_HEIGHT),
+      enabled: !shape.activeOnly || h.active,
+      blade
+    };
+  },
   /** Hazard boxes are intentionally smaller than their illustrated silhouettes. */
   collide(s, h) {
-    const p = s.player, dx = h.x - s.distance, feet = p.y, top = feet - (p.duck ? 31 : 100), half = p.duck ? 31 : 24;
-    if (h.type === 'knife' || h.type === 'swing')
-      return Math.abs(dx) < half + 49 && feet > h.y - 8 && top < h.y + 12;
-    if (h.type === 'gap')
-      return Math.abs(dx) < 48 && feet > GB.C.GROUND - 15;
-    if (h.type === 'pumpkin')
-      return Math.abs(dx) < half + 23 && feet > GB.C.GROUND - 52;
-    if (h.type === 'oven')
-      return Math.abs(dx) < half + 57 && feet > GB.C.GROUND - (h.active ? 148 : 105);
-    const rule = GB.Level.hazardRules[h.type];
-    if (rule?.hitbox === 'straw')
-      return Math.abs(dx) < half + 36 && feet > GB.C.GROUND - 46;
-    if (rule?.hitbox === 'cart')
-      return Math.abs(dx) < half + 55 && feet > GB.C.GROUND - 63;
-    if (rule?.hitbox === 'steam')
-      return h.active && Math.abs(dx) < half + 39 && feet > GB.C.GROUND - 80;
-    if (rule?.hitbox === 'door')
-      return h.active && Math.abs(dx) < half + 49 && feet > GB.C.GROUND - 92;
-    return h.active && Math.abs(dx) < half + 34 && feet > GB.C.GROUND - 83;
+    const box = this.hazardBox(s, h);
+    return box.enabled && Math.abs(h.x - s.distance) < box.width && s.player.y > box.low &&
+      (!box.blade || box.top < box.high);
   },
   /** Measure the remaining gap between the player silhouette and a hazard hitbox. */
   proximity(s, h) {
-    const p = s.player, dx = Math.abs(h.x - s.distance);
-    const half = p.duck ? 31 : 24;
-    let width = half + 34, low = GB.C.GROUND - 83, high = GB.C.GROUND;
-    if (h.type === 'knife' || h.type === 'swing') {
-      width = half + 49;
-      low = h.y - 10;
-      high = h.y + 14;
-    }
-    else if (h.type === 'gap') {
-      width = 48;
-      low = GB.C.GROUND - 15;
-    }
-    else if (h.type === 'pumpkin') {
-      width = half + 23;
-      low = GB.C.GROUND - 52;
-    }
-    else if (h.type === 'oven') {
-      width = half + 57;
-      low = GB.C.GROUND - (h.active ? 148 : 105);
-    }
-    else {
-      const rule = GB.Level.hazardRules[h.type];
-      if (rule?.hitbox === 'straw')
-        width = half + 36, low = GB.C.GROUND - 46;
-      if (rule?.hitbox === 'cart')
-        width = half + 55, low = GB.C.GROUND - 63;
-      if (rule?.hitbox === 'steam')
-        width = half + 39, low = GB.C.GROUND - 80;
-      if (rule?.hitbox === 'door')
-        width = half + 49, low = GB.C.GROUND - 92;
-    }
-    const top = p.y - (p.duck ? 31 : 100);
-    const horizontal = Math.max(0, dx - width);
-    const vertical = Math.max(0, low - p.y, top - high);
-    return Math.hypot(horizontal, vertical);
+    const box = this.hazardBox(s, h, true);
+    return Math.hypot(Math.max(0, Math.abs(h.x - s.distance) - box.width),
+      Math.max(0, box.low - s.player.y, box.top - box.high));
   },
   /** Shield, invulnerability and recovery prevent chain damage from one obstacle. */
   hit(s, h) {
@@ -133,28 +103,30 @@ GB.Physics = {
     h.hit = true;
     s.combo = 1;
     s.comboCount = 0;
-    s.shake = GB.C.FLASH_HIT * 32;
-    s.hitstop = .075;
-    s.player.invuln = 2.2;
+    s.shake = GB.C.FLASH_HIT * GB.Motion.HIT_SHAKE_FACTOR;
+    s.hitstop = GB.Motion.HITSTOP;
+    s.player.invuln = GB.Motion.INVULNERABILITY;
     if (s.player.shield > 0) {
       s.player.shield = 0;
       s.screenFlash = GB.C.FLASH_SHIELD;
       s.flashColor = '#fff5c8';
-      s.shake = 5;
+      s.shake = GB.Motion.SHIELD_SHAKE;
       s.audio.sfx('corn');
-      GB.Particles.popup(s, 360, s.player.y - 130, 'PUMPKIN PROTECTION!', '#b9e6ae', 24);
+      GB.Particles.popup(s, GB.C.PLAYER_X, s.player.y - GB.Layout.SHIELD_POPUP_Y,
+        'PUMPKIN PROTECTION!', '#b9e6ae', 24);
     }
     else {
       s.lives--;
       s.livesLost++;
-      s.farmer.gap -= 48;
+      s.farmer.gap -= GB.Motion.HIT_GAP_LOSS;
       s.audio.sfx('hit');
       s.screenFlash = s.lives === 1 ? GB.C.FLASH_LAST_FEATHER : GB.C.FLASH_HIT;
       s.flashColor = s.lives === 1 ? '#fff3d0' : '#ed6b5c';
       if (s.lives === 1)
         s.slowMo = Math.max(s.slowMo, GB.C.LAST_FEATHER_SLOWMO);
-      GB.Particles.burst(s, 360, s.player.y - 70, 17, 'feather');
-      GB.Particles.popup(s, 360, s.player.y - 145, ['STILL NOT A NUGGET!', 'MY GOOD FEATHERS!',
+      GB.Particles.burst(s, GB.C.PLAYER_X, s.player.y - GB.Layout.HIT_BURST_Y, GB.Effects.HIT_FEATHERS, 'feather');
+      GB.Particles.popup(s, GB.C.PLAYER_X, s.player.y - GB.Layout.HIT_POPUP_Y,
+        ['STILL NOT A NUGGET!', 'MY GOOD FEATHERS!',
         'A LITTLE OVERDONE!'][Math.floor(s.rand() * 3)], '#ffd3a1', 23);
     }
     if (s.lives <= 0)

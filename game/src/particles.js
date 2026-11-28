@@ -7,8 +7,8 @@ GB.Particles = {
     s.trailClock = (s.trailClock || 0) - dt;
     const r = s.rand, b = s.biome;
     if (s.ambientClock <= 0) {
-      s.ambientClock = .18;
-      const life = 3 + r() * 2;
+      s.ambientClock = GB.Effects.AMBIENT_INTERVAL;
+      const life = GB.Effects.AMBIENT_LIFE + r() * GB.Effects.AMBIENT_LIFE_SPREAD;
       s.particles.push({
         kind: ['mote', 'leaf', 'firefly'][b], ambient: true,
         x: 35 + r() * 1210, y: b === 2 ? 480 + r() * 105 : 200 + r() * 290,
@@ -18,10 +18,11 @@ GB.Particles = {
       });
     }
     if (s.player.boost > 0 && s.trailClock <= 0) {
-      s.trailClock = .055;
+      s.trailClock = GB.Effects.TRAIL_INTERVAL;
       s.particles.push({
         kind: 'feather', trail: true, x: GB.C.PLAYER_X - 65, y: s.player.y - 35 - r() * 35,
-        vx: -160 - r() * 80, vy: -15 + r() * 30, life: .48, max: .48,
+        vx: -160 - r() * 80, vy: -15 + r() * 30,
+        life: GB.Effects.TRAIL_LIFE, max: GB.Effects.TRAIL_LIFE,
         size: 5, rot: r() * 3, color: '#ffe4a0'
       });
     }
@@ -34,10 +35,10 @@ GB.Particles = {
         kind,
         x,
         y,
-        vx: (r() - .5) * 240,
-        vy: -r() * 220 - 20,
-        life: .6 + r() * .7,
-        max: 1.3,
+        vx: (r() - .5) * GB.Effects.BURST_VX_SPREAD,
+        vy: -r() * GB.Effects.BURST_VY_SPREAD - GB.Effects.BURST_RISE,
+        life: GB.Effects.BURST_LIFE + r() * GB.Effects.BURST_LIFE_SPREAD,
+        max: GB.Effects.BURST_MAX_LIFE,
         size: kind === 'dust' ? 4 + r() * 8 : 4 + r() * 4,
         rot: r() * 6,
         color: kind === 'ember' ? ['#ffdf73', '#ffab47', '#ef6d30'][i % 3] : kind === 'feather' ? ['#ffdc97',
@@ -49,10 +50,11 @@ GB.Particles = {
   /** Show score feedback, merging rapid corn pickups. */
   popup(s, x, y, label, color = GB.P.gold, size = 25) {
     if (/^\+\d+$/.test(label)) {
-      const prior = s.particles.find(p => p.kind === 'text' && /^\+\d+$/.test(p.label) && p.life > 1);
+      const prior = s.particles.find(p => p.kind === 'text' && /^\+\d+$/.test(p.label) &&
+        p.life > GB.Effects.POPUP_MERGE_REMAINING);
       if (prior) {
         prior.label = '+' + (Number(prior.label) + Number(label));
-        prior.life = 1.4;
+        prior.life = GB.Effects.POPUP_LIFE;
         return;
       }
     }
@@ -64,9 +66,9 @@ GB.Particles = {
       color,
       size,
       vx: 0,
-      vy: -45,
-      life: 1.4,
-      max: 1.4,
+      vy: GB.Effects.POPUP_VY,
+      life: GB.Effects.POPUP_LIFE,
+      max: GB.Effects.POPUP_LIFE,
       rot: 0
     });
   },
@@ -81,10 +83,11 @@ GB.Particles = {
         p.rot += dt * (p.kind === 'leaf' ? 1.8 : .3);
       }
       else if (p.kind !== 'text' && !p.trail)
-        p.vy += dt * (p.kind === 'ember' ? -35 : p.kind === 'confetti' ? 90 : 250);
+        p.vy += dt * (p.kind === 'ember' ? GB.Effects.EMBER_GRAVITY :
+          p.kind === 'confetti' ? GB.Effects.CONFETTI_GRAVITY : GB.Effects.PARTICLE_GRAVITY);
       p.rot += dt * 3;
     }
-    s.particles = s.particles.filter(p => p.life > 0).slice(-450);
+    s.particles = s.particles.filter(p => p.life > 0).slice(-GB.Effects.MAX_PARTICLES);
   },
   /** Render all live particles through the shared art module. */
   draw(c, s, ambient = false) {

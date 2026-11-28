@@ -6,14 +6,36 @@
 
 The make.fun entry `turkey-run-game-01` is an original, fully offline turkey escape game. Run from Gobblebrook Farm through the pumpkin patch and the farmhouse kitchen-yard to a sunrise freedom gate. Artwork is procedural Canvas 2D; effects and barn-folk music are synthesized with WebAudio. The game uses classic scripts, no external assets, no network requests, no storage and no build step.
 
-## Run
+## How to run
 
-Use Node 22+ for the local server and packaging tools, or open `game/index.html` directly.
+From the repository root, start the local server with Node 22+:
 
 ```sh
 node serve.ts
 # Open http://127.0.0.1:8080
 ```
+
+You can also open `game/index.html` directly in a browser to play offline. No build or dependency install is required.
+
+Run the rules simulation and browser QA from the repository root:
+
+```sh
+node tools/simulation-qa.mjs
+node tools/qa.mjs
+```
+
+Browser QA needs local Playwright and Chromium, plus the running server. The simulation needs only Node.
+
+Run every regression test together, or run any test file on its own:
+
+```sh
+node tests/run.mjs
+node tests/hitbox.test.mjs
+node tests/full-run.test.mjs
+node tests/idle-loses.test.mjs
+```
+
+Each test command exits nonzero on failure. The combined runner reports PASS or FAIL for each file.
 
 ## Play
 
@@ -38,17 +60,32 @@ Winning with all five lives kept earns LEGENDARY. A flawless win with at least 9
 The twelve classic scripts load in dependency order under `window.GB`.
 
 - `game/index.html`: responsive HiDPI canvas and accessible status announcements.
-- `game/src/config.js`, `rng.js`: tuning constants, palette and deterministic random streams.
-- `game/src/input.js`, `audio.js`: input edges, held controls, synthesized effects and music.
-- `game/src/art.js`: original characters, hazards, architecture, lighting and parallax scenery.
-- `game/src/entities.js`, `level.js`: state factories, seeded course and biome checkpoints.
-- `game/src/physics.js`: buffered variable jumps, coyote time, flap-gliding and collision rules.
-- `game/src/particles.js`: dust, feathers, confetti and score feedback.
-- `game/src/ui.js`: title, HUD, pause menu, ending ranks and comic endings.
-- `game/src/game.js`: fixed 120 Hz simulation, chase state machine and course pilot.
-- `game/src/main.js`: boot and fixed-seed `?shot=title|play1|play2|end` support.
-- `main.ts`: packaging with the kit’s unchanged `vendor/makefun-game.ts` library.
-- `serve.ts`: local static development server.
+- `game/src/config.js`: frozen tuning groups, scene names, palette and clamp/interpolation helpers.
+- `game/src/rng.js`: independent reproducible random streams for course generation and effects.
+- `game/src/input.js`: keyboard and pointer listeners, held keys and consumable input edges.
+- `game/src/audio.js`: WebAudio sound synthesis and the barn-folk music sequencer.
+- `game/src/art.js`: Canvas primitives, procedural scenery, actors, hazards and collectibles.
+- `game/src/entities.js`: factories for player, farmer, hazards, pickups and corn decoys.
+- `game/src/level.js`: seeded obstacle selection, course generation and checkpoint set-pieces.
+- `game/src/physics.js`: jump/flap/slide motion, shared hitbox geometry, proximity and damage rules.
+- `game/src/particles.js`: bounded weather, action fragments, boost trails and popup lifetimes.
+- `game/src/ui.js`: title, chase HUD, pause overlay, ranks and both comic endings.
+- `game/src/game.js`: scene transitions, fixed-step chase simulation, pilot and showcase composition.
+- `game/src/main.js`: classic-script boot, optional seed and `?shot=title|play1|play2|end` staging.
+- `tools/`: rules simulation, browser QA, shot capture/manifest and package validation utilities.
+- `tests/`: collision/damage, five-seed pilot and idle-capture regression suites with a combined runner.
+- `screenshots/`: four coordinator-managed Chromium captures used by the entry dossier.
+- `main.ts`: reproducible entry packaging through the competition kit.
+- `serve.ts`: static local server for development and browser QA.
+- `vendor/`: the unchanged `makefun-game.ts` competition packaging library.
+
+`GB.State` names the five scenes: TITLE, PLAYING, PAUSED, CAUGHT and ESCAPED
+(stored as `title`, `play`, `paused`, `caught` and `escaped`). `toTitle` and `startRun` prepare scenes;
+`pauseGame` and `resumeGame` freeze/continue a run; `finish` enters CAUGHT or ESCAPED once.
+
+Level data stays in `GB.Level`: BIOMES supplies names, moods and phrase/set-piece selections;
+OBSTACLE_PHRASES lists the base obstacle pools; SET_PIECES defines checkpoint and finale events;
+hazardRules supplies weighted additions, telegraphs, hitbox categories, lookahead and timed cycles.
 
 ## Screenshots and verification
 

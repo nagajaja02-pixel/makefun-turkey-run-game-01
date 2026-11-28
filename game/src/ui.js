@@ -10,13 +10,13 @@ GB.UI = {
   },
   /** Draw a compact capsule badge. */
   pill(c, text, x, y, w, fill = GB.P.ink, color = GB.P.cream) {
-    GB.Art.box(c, x, y, w, 32, 16, fill);
-    GB.Art.text(c, text, x + w / 2, y + 22, 13, color, 'center');
+    GB.Art.box(c, x, y, w, GB.Layout.PILL_HEIGHT, GB.Layout.PILL_RADIUS, fill);
+    GB.Art.text(c, text, x + w / 2, y + GB.Layout.PILL_BASELINE, 13, color, 'center');
   },
   /** Draw a readable keyboard keycap. */
   key(c, text, x, y, w = 45) {
-    GB.Art.box(c, x, y, w, 30, 6, '#fff0c4', '#b99f78', 2);
-    GB.Art.text(c, text, x + w / 2, y + 21, 14, '#193039', 'center');
+    GB.Art.box(c, x, y, w, GB.Layout.KEY_HEIGHT, GB.Layout.KEY_RADIUS, '#fff0c4', '#b99f78', 2);
+    GB.Art.text(c, text, x + w / 2, y + GB.Layout.KEY_BASELINE, 14, '#193039', 'center');
   },
   /** Main menu: a live chase vignette with a typographic storybook cover. */
   title(c, s) {
@@ -104,8 +104,8 @@ GB.UI = {
       A.line(c, [[0, -11], [0, 24]], i < s.lives ? '#fff0bc' : '#52615b', 2);
       c.restore();
     }
-    this.label(c, '0' + (s.biome + 1) + ' / ' + GB.Level.names[s.biome], 30, 151, '#fff0c9', 16);
-    A.text(c, GB.Level.subtitles[s.biome], 31, 174, 13, '#f3d9a9');
+    this.label(c, '0' + (s.biome + 1) + ' / ' + GB.Level.BIOMES[s.biome].name, 30, 151, '#fff0c9', 16);
+    A.text(c, GB.Level.BIOMES[s.biome].subtitle, 31, 174, 13, '#f3d9a9');
     // Lower-left pursuer warning and the decoy card keep both resources visible.
     A.box(c, 27, 651, 282, 48, 11, '#102b34ee', '#e7bc7755', 1);
     A.text(c, s.farmer.stun > 0 ? 'FARMER: SEEING STARS' : 'FARMER ON YOUR TAIL', 43, 672, 11, s.farmer.stun > 0 ?
@@ -113,9 +113,10 @@ GB.UI = {
     const gap = Math.round(s.farmer.gap / 10);
     A.text(c, gap + ' m', 288, 683, 23, s.farmer.gap < 110 ? '#ff9a76' : P.cream, 'right');
     A.box(c, 44, 682, 165, 5, 2, '#45564f');
-    A.box(c, 44, 682, Math.max(2, 165 * s.farmer.gap / 280), 5, 2, s.farmer.stun > 0 ? P.mint : s.farmer.gap < 110 ?
+    A.box(c, 44, 682, Math.max(2, 165 * s.farmer.gap / GB.Motion.FARMER_MAX_GAP), 5, 2,
+      s.farmer.stun > 0 ? P.mint : s.farmer.gap < 110 ?
       '#e86646' : '#d5ae65');
-    A.box(c, 990, 626, 264, 73, 13, '#102b34ee', '#e7bc7755', 1);
+    A.box(c, GB.Layout.DECOY_CARD_X, 626, 264, 73, 13, '#102b34ee', '#e7bc7755', 1);
     A.corn(c, 1029, 661, .57);
     A.text(c, s.cooldown <= 0 ? 'CORN DECOY' : 'RELOADING…', 1068, 654, 15, s.cooldown <= 0 ? P.gold : '#c7cbb0');
     A.text(c, s.cooldown <= 0 ? 'CLICK / X  ·  THROW' : s.cooldown.toFixed(1) + 's  ·  MAKE IT COUNT', 1068, 679,
@@ -133,7 +134,7 @@ GB.UI = {
     if (s.banner > 0) {
       c.save();
       c.globalAlpha = Math.min(1, s.banner);
-      A.text(c, GB.Level.names[s.biome], 640, 331, 48, P.cream, 'center', 7);
+      A.text(c, GB.Level.BIOMES[s.biome].name, 640, 331, 48, P.cream, 'center', 7);
       A.text(c, '+1 FEATHER  ·  KEEP THOSE DRUMSTICKS MOVING', 640, 367, 17, P.gold, 'center', 4);
       c.restore();
     }

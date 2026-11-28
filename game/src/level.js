@@ -1,10 +1,50 @@
 // Seeded obstacle phrases with generous recovery windows and three narrative biomes.
 'use strict';
+const BIOMES = Object.freeze({
+  0: Object.freeze({
+    name: 'THE BARNYARD', subtitle: 'A very bad day to be delicious.',
+    mood: 'cool dawn', hazardPool: 'barnyard', setPiece: 'bucketTrip'
+  }),
+  1: Object.freeze({
+    name: 'PUMPKIN PATCH', subtitle: 'Orange you glad you kept running?',
+    mood: 'golden harvest', hazardPool: 'pumpkinPatch', setPiece: 'wheelbarrowChase'
+  }),
+  2: Object.freeze({
+    name: 'THE LAST SUPPER', subtitle: 'Out of the frying pan. Past the oven.',
+    mood: 'kitchen dusk', hazardPool: 'lastSupper', setPiece: 'sunriseDash'
+  })
+});
+const OBSTACLE_PHRASES = Object.freeze({
+  barnyard: Object.freeze(['pumpkin', 'knife', 'gap', 'oven']),
+  pumpkinPatch: Object.freeze(['pumpkin', 'gap', 'swing', 'vent', 'knife']),
+  lastSupper: Object.freeze(['oven', 'knife', 'vent', 'swing', 'gap', 'pumpkin'])
+});
+const SET_PIECES = Object.freeze({
+  bucketTrip: Object.freeze({
+    bannerText: 'A CLEAN GETAWAY!', eventText: 'BUCKET: 1  ·  FARMER: 0', sound: 'gobble',
+    farmerStun: GB.C.BUCKET_FARMER_STUN, farmerTrip: GB.C.BUCKET_FARMER_TRIP,
+    gap: GB.C.CHECKPOINT_GAP, bucketTimer: GB.C.BUCKET_SETPIECE_TIME, chaseTimer: 0,
+    bannerTime: GB.C.CHECKPOINT_BANNER_TIME, eventTime: GB.C.CHECKPOINT_EVENT_TIME,
+    shake: GB.C.BUCKET_SHAKE, vehicle: ''
+  }),
+  wheelbarrowChase: Object.freeze({
+    bannerText: 'KITCHEN NIGHTMARE', eventText: 'WHEELBARROW EXPRESS. ALL ABOARD.', sound: 'oven',
+    farmerStun: GB.C.WHEELBARROW_FARMER_STUN, farmerTrip: 0,
+    gap: GB.C.CHECKPOINT_GAP, bucketTimer: 0, chaseTimer: GB.C.WHEELBARROW_CHASE_TIME,
+    bannerTime: GB.C.CHECKPOINT_BANNER_TIME, eventTime: GB.C.CHECKPOINT_EVENT_TIME,
+    shake: GB.C.WHEELBARROW_SHAKE, vehicle: 'wheelbarrow'
+  }),
+  sunriseDash: Object.freeze({
+    bannerText: 'VICTORY LAP!', eventText: 'SUNRISE DASH. THE GATE IS YOURS.', sound: null,
+    farmerStun: null, farmerTrip: null, gap: GB.C.FINALE_GAP,
+    bucketTimer: 0, chaseTimer: 0, bannerTime: 0, eventTime: GB.C.FINALE_EVENT_TIME,
+    distance: GB.C.FINALE_DISTANCE
+  })
+});
 GB.Level = {
-  names: ['THE BARNYARD', 'PUMPKIN PATCH', 'THE LAST SUPPER'],
-  subtitles: [
-    'A very bad day to be delicious.', 'Orange you glad you kept running?', 'Out of the frying pan. Past the oven.'
-  ],
+  BIOMES,
+  OBSTACLE_PHRASES,
+  SET_PIECES,
   hazardRules: Object.freeze({
     scarecrow: {
       biome: 1, reaction: 'jump', telegraph: 'JUMP', hitbox: 'straw', lookahead: .65, weight: 1.25
@@ -21,6 +61,21 @@ GB.Level = {
       cycle: { period: 6.2, warmup: 1.4, warning: 1.1, active: 2.2 }
     }
   }),
+  /** Select an ordered weighted phrase using exactly one seeded random draw. */
+  obstacleType(biome, rand) {
+    const pool = OBSTACLE_PHRASES[BIOMES[biome].hazardPool].map(type => [type, 1]);
+    Object.entries(this.hazardRules).forEach(([type, rule]) => {
+      if (rule.biome === biome)
+        pool.push([type, rule.weight]);
+    });
+    let remaining = rand() * pool.reduce((sum, entry) => sum + entry[1], 0);
+    for (let index = 0; index < pool.length; index++) {
+      remaining -= pool[index][1];
+      if (remaining < 0)
+        return pool[index][0];
+    }
+    return pool[0][0];
+  },
   /** Generate the complete course once, independently from decorative randomness. */
   generate(seed) {
     const rand = GB.random(seed), hazards = [], pickups = [];
@@ -35,24 +90,7 @@ GB.Level = {
         x += 1200;
         continue;
       }
-      const ordinary = biome === 0 ? ['pumpkin', 'knife', 'gap', 'oven'] : biome === 1 ? ['pumpkin', 'gap', 'swing',
-        'vent', 'knife'] : ['oven', 'knife', 'vent', 'swing', 'gap', 'pumpkin'];
-      const choices = ordinary.map(type => ({ type, weight: 1 }));
-      for (const [type, rule] of Object.entries(this.hazardRules)) {
-        if (rule.biome === biome)
-          choices.push({ type, weight: rule.weight });
-      }
-      const totalWeight = choices.reduce((sum, choice) => sum + choice.weight, 0);
-      let selection = rand() * totalWeight;
-      let chosen = choices[0].type;
-      for (const choice of choices) {
-        selection -= choice.weight;
-        if (selection < 0) {
-          chosen = choice.type;
-          break;
-        }
-      }
-      const type = chosen, h = GB.Entities.hazard(type, x, rand() * 6.28);
+      const type = this.obstacleType(biome, rand), h = GB.Entities.hazard(type, x, rand() * 6.28);
       hazards.push(h);
       const goldenSlot = rand() < GB.C.GOLDEN_CORN_CHANCE ? Math.floor(rand() * 4) : -1;
       for (let i = 0; i < 4; i++) {
@@ -83,19 +121,21 @@ GB.Level = {
   },
   /** Short set-pieces also refill one feather and clear the farmer's pressure. */
   checkpoint(s, next) {
-    s.biome = next;
-    s.lives = Math.min(GB.C.MAX_LIVES, s.lives + 1);
-    s.farmer.stun = next === 1 ? 3.5 : 2;
-    s.farmer.trip = next === 1 ? 3.5 : 0;
-    s.farmer.gap = 275;
-    s.bucketTimer = next === 1 ? GB.C.BUCKET_SETPIECE_TIME : 0;
-    s.chaseTimer = next === 2 ? GB.C.WHEELBARROW_CHASE_TIME : 0;
-    s.vehicle = next === 2 ? 'wheelbarrow' : '';
-    s.banner = 4;
-    s.event = next === 1 ? 'BUCKET: 1  ·  FARMER: 0' : 'WHEELBARROW EXPRESS. ALL ABOARD.';
-    s.eventTime = 4;
-    s.shake = next === 1 ? 5 : 11;
-    s.audio.sfx(next === 1 ? 'gobble' : 'oven');
-    GB.Particles.popup(s, 650, 315, next === 1 ? 'A CLEAN GETAWAY!' : 'KITCHEN NIGHTMARE', GB.P.gold, 34);
+    const piece = SET_PIECES[BIOMES[next - 1].setPiece];
+    Object.assign(s, {
+      biome: next,
+      lives: Math.min(GB.C.MAX_LIVES, s.lives + GB.C.CHECKPOINT_FEATHERS),
+      bucketTimer: piece.bucketTimer,
+      chaseTimer: piece.chaseTimer,
+      vehicle: piece.vehicle,
+      banner: piece.bannerTime,
+      event: piece.eventText,
+      eventTime: piece.eventTime,
+      shake: piece.shake
+    });
+    Object.assign(s.farmer, { stun: piece.farmerStun, trip: piece.farmerTrip, gap: piece.gap });
+    s.audio.sfx(piece.sound);
+    GB.Particles.popup(s, GB.C.CHECKPOINT_POPUP_X, GB.C.CHECKPOINT_POPUP_Y,
+      piece.bannerText, GB.P.gold, GB.C.CHECKPOINT_POPUP_SIZE);
   }
 };

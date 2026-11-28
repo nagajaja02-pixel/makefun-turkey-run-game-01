@@ -7,7 +7,6 @@ GB.Audio = class BarnAudio {
     this.muted = false;
     this.note = 0;
     this.next = 0;
-    this.playing = false;
   }
   /** Unlock audio only after a trusted interaction. */
   start() {

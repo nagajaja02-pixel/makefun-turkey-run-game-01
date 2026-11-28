@@ -1,8 +1,5 @@
 // Procedural biome lighting, layered scenery, expressive chase actors and vector effects.
 'use strict';
-const HUD_DECOY_CARD_LEFT = 990;
-const HAZARD_PROMPT_HALF_WIDTH = 35;
-const HAZARD_PROMPT_CARD_GAP = 10;
 GB.Art = {
   /** Draw a rounded path, optionally filling and outlining it. */
   box(c, x, y, w, h, r, fill, stroke, lw = 2) {
@@ -786,12 +783,14 @@ GB.Art.hazard = function (c, h, s) {
       gap: 'JUMP',
       ...Object.fromEntries(Object.entries(GB.Level.hazardRules).map(([type, rule]) => [type, rule.telegraph]))
     }[h.type];
-    const overlapsDecoyCard = x + HAZARD_PROMPT_HALF_WIDTH > HUD_DECOY_CARD_LEFT - HAZARD_PROMPT_CARD_GAP;
-    const labelX = overlapsDecoyCard ? HUD_DECOY_CARD_LEFT - HAZARD_PROMPT_HALF_WIDTH - HAZARD_PROMPT_CARD_GAP : x;
-    A.box(c, labelX - HAZARD_PROMPT_HALF_WIDTH, 619, HAZARD_PROMPT_HALF_WIDTH * 2, 23, 8, '#152d35b0');
+    const layout = GB.Layout;
+    const cardEdge = layout.DECOY_CARD_X - layout.PROMPT_CARD_GAP;
+    const labelX = Math.min(x, cardEdge - layout.PROMPT_HALF_WIDTH);
+    A.box(c, labelX - layout.PROMPT_HALF_WIDTH, 619, layout.PROMPT_HALF_WIDTH * 2, 23, 8, '#152d35b0');
     A.text(c, label, labelX, 635, 12, '#eac485', 'center');
   }
 };
+/** Draw a collectible's glow and its corn, shield, pie or magnet silhouette. */
 GB.Art.pickup = function (c, p, s) {
   const x = p.x - s.distance + GB.C.PLAYER_X, y = p.y + Math.sin(s.time * 4 + p.x) * 4;
   const golden = p.type === 'goldenCorn', magnetic = p.type === 'magnet';

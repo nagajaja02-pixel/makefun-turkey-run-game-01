@@ -23,7 +23,7 @@ GB.Entities = {
   /** Initialize the pursuer gap, stun and trip state. */
   farmer() {
     return {
-      gap: 240,
+      gap: GB.Motion.FARMER_START_GAP,
       stun: 0,
       lunge: 0,
       trip: 0
@@ -35,7 +35,7 @@ GB.Entities = {
       type,
       x,
       phase,
-      y: type === 'knife' || type === 'swing' ? 505 : GB.C.GROUND,
+      y: type === 'knife' || type === 'swing' ? GB.Hitboxes.KNIFE_Y : GB.C.GROUND,
       active: true,
       passed: false,
       hit: false,
@@ -59,11 +59,11 @@ GB.Entities = {
       return false;
     s.cooldown = GB.C.DECOY_CD;
     s.decoys.push({
-      x: GB.C.PLAYER_X + 20,
-      y: s.player.y - 65,
-      vx: -430,
-      vy: -180,
-      life: 1
+      x: GB.C.PLAYER_X + GB.Motion.DECOY_OFFSET_X,
+      y: s.player.y - GB.Motion.DECOY_OFFSET_Y,
+      vx: GB.Motion.DECOY_VX,
+      vy: GB.Motion.DECOY_VY,
+      life: GB.Motion.DECOY_LIFE
     });
     s.audio.sfx('decoy');
     return true;
