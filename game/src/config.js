@@ -243,7 +243,17 @@ GB.Layout = Object.freeze({
   DECOY_COMBO_Y: 270,
   CORN_POPUP_X: 125,
   CORN_POPUP_MAX_Y: 355,
-  CORN_POPUP_Y: 150
+  CORN_POPUP_Y: 150,
+  /** Active power-up row under the score card. */
+  POWER_ROW_Y: 126,
+  POWER_ROW_HEIGHT: 28,
+  POWER_CHIP_W: 80,
+  POWER_CHIP_GAP: 6,
+  POWER_SHIFT: 30,
+  /** End-screen stats grid: every column is at least this wide. */
+  STATS_COL_W: 112,
+  STATS_LABEL_SIZE: 9,
+  STATS_LABEL_SPACING: 1
 });
 GB.Showcase = Object.freeze({
   OVEN_X: 6000,

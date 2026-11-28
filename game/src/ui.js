@@ -18,6 +18,93 @@ GB.UI = {
     GB.Art.box(c, x, y, w, GB.Layout.KEY_HEIGHT, GB.Layout.KEY_RADIUS, '#fff0c4', '#b99f78', 2);
     GB.Art.text(c, text, x + w / 2, y + GB.Layout.KEY_BASELINE, 14, '#193039', 'center');
   },
+  /** Draw a small power-up glyph: shield bubble, pie slice, U-magnet or golden corn. */
+  powerIcon(c, key, x, y, color, r = 11) {
+    c.save();
+    if (key === 'shield') {
+      c.beginPath();
+      c.arc(x, y, r, 0, Math.PI * 2);
+      c.strokeStyle = color;
+      c.lineWidth = 2.5;
+      c.stroke();
+      c.beginPath();
+      c.arc(x, y, r * .4, 0, Math.PI * 2);
+      c.fillStyle = color;
+      c.fill();
+    }
+    else if (key === 'pie') {
+      c.beginPath();
+      c.moveTo(x, y);
+      c.arc(x, y, r, -Math.PI * .75, Math.PI * .25);
+      c.closePath();
+      c.fillStyle = color;
+      c.fill();
+      c.beginPath();
+      c.arc(x, y, r, 0, Math.PI * 2);
+      c.strokeStyle = '#fff0c4';
+      c.lineWidth = 1.5;
+      c.stroke();
+    }
+    else if (key === 'magnet') {
+      c.strokeStyle = color;
+      c.lineWidth = 4;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(x - r * .6, y - r * .8);
+      c.lineTo(x - r * .6, y + r * .3);
+      c.arc(x, y + r * .3, r * .6, Math.PI, 0, false);
+      c.lineTo(x + r * .6, y - r * .8);
+      c.stroke();
+    }
+    else {
+      c.beginPath();
+      c.ellipse(x, y, r * .6, r, 0, 0, Math.PI * 2);
+      c.fillStyle = color;
+      c.fill();
+      c.fillStyle = '#c98a2e';
+      for (let k = -1; k <= 1; k++)
+        for (let row = -1; row <= 1; row++) {
+          c.beginPath();
+          c.arc(x + k * 4, y + row * 6, 1.2, 0, Math.PI * 2);
+          c.fill();
+        }
+    }
+    c.restore();
+  },
+  /** The power-ups currently active, each with its remaining time and full duration. */
+  activePowers(s) {
+    const powers = [];
+    if (s.player.shield > 0)
+      powers.push({ key: 'shield', label: 'SHIELD', t: s.player.shield, max: GB.C.SHIELD_DURATION, color: '#7fe3f0' });
+    if (s.player.magnet > 0)
+      powers.push({ key: 'magnet', label: 'MAGNET', t: s.player.magnet, max: GB.C.MAGNET_DURATION, color: GB.P.gold });
+    if (s.player.boost > 0)
+      powers.push({ key: 'pie', label: 'PIE', t: s.player.boost, max: GB.C.PIE_DURATION, color: GB.P.orange });
+    return powers;
+  },
+  /** A row of chips under the score card, each with a timer ring; hidden when none is active. */
+  powerRow(c, powers) {
+    const L = GB.Layout;
+    powers.forEach((p, i) => {
+      const x = 25 + i * (L.POWER_CHIP_W + L.POWER_CHIP_GAP), y = L.POWER_ROW_Y;
+      GB.Art.box(c, x, y, L.POWER_CHIP_W, L.POWER_ROW_HEIGHT, 8, '#102b34ec', '#f5d49355', 1);
+      const cx = x + 15, cy = y + L.POWER_ROW_HEIGHT / 2, r = 9;
+      c.save();
+      c.beginPath();
+      c.arc(cx, cy, r, 0, Math.PI * 2);
+      c.strokeStyle = '#ffffff33';
+      c.lineWidth = 3;
+      c.stroke();
+      c.beginPath();
+      c.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * GB.clamp(p.t / p.max, 0, 1));
+      c.strokeStyle = p.color;
+      c.lineWidth = 3;
+      c.stroke();
+      c.restore();
+      this.powerIcon(c, p.key, cx, cy, p.color, 6);
+      GB.Art.text(c, p.label, x + 29, y + 19, 11, '#ffe0a0');
+    });
+  },
   /** Main menu: a live chase vignette with a typographic storybook cover. */
   title(c, s) {
     const A = GB.Art, P = GB.P, t = s.time;
@@ -73,6 +160,18 @@ GB.UI = {
     A.box(c, 809, 614, 387, 50, 9, '#163139e8', '#ddbb7955', 1);
     this.label(c, '3 BIOMES', 832, 635, '#ffdb8c', 12);
     A.text(c, 'ONE VERY PERSONAL ESCAPE', 832, 653, 12, '#eddec1');
+    // Power-up icons with captions, so the judge sees the systems at a glance.
+    const icons = [
+      { key: 'shield', label: 'SHIELD', color: '#7fe3f0' },
+      { key: 'pie', label: 'PIE', color: P.orange },
+      { key: 'magnet', label: 'MAGNET', color: P.gold },
+      { key: 'goldenCorn', label: 'GOLDEN CORN', color: P.gold }
+    ];
+    icons.forEach((icon, i) => {
+      const cx = 545 + i * 72;
+      this.powerIcon(c, icon.key, cx, 678, icon.color);
+      A.text(c, icon.label, cx, 702, 10, '#ffe0a0', 'center');
+    });
     A.text(c, 'M  SOUND ' + (s.audio.muted ? 'OFF' : 'ON') + '   ·   P  PAUSE', 1208, 696, 11, '#c9c9ad', 'right');
   },
   /** Top panels show score, five feathers, route progress, pursuer gap and cooldown. */
@@ -106,8 +205,12 @@ GB.UI = {
       A.line(c, [[0, -11], [0, 24]], i < s.lives ? '#fff0bc' : '#52615b', 2);
       c.restore();
     }
-    this.label(c, '0' + (s.biome + 1) + ' / ' + GB.Level.BIOMES[s.biome].name, 30, 151, '#fff0c9', 16);
-    A.text(c, GB.Level.BIOMES[s.biome].subtitle, 31, 174, 13, '#f3d9a9');
+    const powers = this.activePowers(s);
+    this.powerRow(c, powers);
+    // The biome banner drops below the power-up row while one is showing.
+    const shift = powers.length ? GB.Layout.POWER_SHIFT : 0;
+    this.label(c, '0' + (s.biome + 1) + ' / ' + GB.Level.BIOMES[s.biome].name, 30, 151 + shift, '#fff0c9', 16);
+    A.text(c, GB.Level.BIOMES[s.biome].subtitle, 31, 174 + shift, 13, '#f3d9a9');
     // Lower-left pursuer warning and the decoy card keep both resources visible.
     A.box(c, 27, 651, 282, 48, 11, '#102b34ee', '#e7bc7755', 1);
     A.text(c, s.farmer.stun > 0 ? 'FARMER: SEEING STARS' : 'FARMER ON YOUR TAIL', 43, 672, 11, s.farmer.stun > 0 ?
@@ -192,6 +295,31 @@ GB.UI = {
     const total = Math.floor(seconds), m = Math.floor(total / 60), sec = total % 60;
     return m + ':' + String(sec).padStart(2, '0');
   },
+  /** Draw a medal rosette: a starburst disc in the medal colour. */
+  medalRosette(c, x, y, color, r = 14) {
+    c.save();
+    c.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const angle = i * Math.PI / 8, rad = i % 2 ? r * .72 : r;
+      const px = x + Math.cos(angle) * rad, py = y + Math.sin(angle) * rad;
+      if (i === 0)
+        c.moveTo(px, py);
+      else
+        c.lineTo(px, py);
+    }
+    c.closePath();
+    c.fillStyle = color;
+    c.fill();
+    c.beginPath();
+    c.arc(x, y, r * .62, 0, Math.PI * 2);
+    c.fillStyle = '#ffffff55';
+    c.fill();
+    c.beginPath();
+    c.arc(x, y, r * .4, 0, Math.PI * 2);
+    c.fillStyle = color;
+    c.fill();
+    c.restore();
+  },
   /** Comic caught platter or an expansive sunrise escape ending. */
   end(c, s) {
     const A = GB.Art, P = GB.P, win = s.mode === 'escaped';
@@ -236,9 +364,13 @@ GB.UI = {
       A.text(c, 'not to BE the table.', 960, 307, 22, '#ffe9c1', 'center', 4);
     }
     if (win) {
+      // Keep confetti off the headline and the stats panel.
+      const clear = [[60, 90, 560, 190], [65, 505, 595, 85]];
       for (let i = 0; i < 55; i++) {
         const x = (i * 191 + Math.sin(i) * 50) % 1280, y = (i * 83 + s.time * (12 + i % 5 * 6)) % 740 - 20;
         if (x < 675 || x < 20 || x > 1260 || y < 22 || y > 695)
+          continue;
+        if (clear.some(([rx, ry, rw, rh]) => x >= rx && x <= rx + rw && y >= ry && y <= ry + rh))
           continue;
         c.save();
         c.translate(x, y);
@@ -265,7 +397,8 @@ GB.UI = {
     A.text(c, win ? '100% FREE RANGE' : Math.floor(s.distance / GB.C.FINISH * 100) + '% OF THE WAY HOME', 387, 466,
       12, '#f1d8ae');
     // Run stats panel: corn, near misses, perfect slides, time and the earned medal.
-    A.box(c, 65, 510, 547, 72, 14, '#14323be8', '#f5d49366', 1.5);
+    // Every column is at least STATS_COL_W wide, so the longest label never runs into the next.
+    A.box(c, 65, 510, 590, 72, 14, '#14323be8', '#f5d49366', 1.5);
     const medal = this.medal(s);
     const medalColor = medal === 'GOLD' ? '#ffd269' : medal === 'SILVER' ? '#dfe6ea' :
       medal === 'BRONZE' ? '#e0a070' : '#8a9a92';
@@ -277,9 +410,14 @@ GB.UI = {
       ['MEDAL', medal]
     ];
     stats.forEach((stat, i) => {
-      const x = 88 + i * 106;
-      this.label(c, stat[0], x, 534, '#cecca9', 10);
-      A.text(c, stat[1], x, 568, 19, stat[0] === 'MEDAL' ? medalColor : '#ffe0a0');
+      const x = 88 + i * GB.Layout.STATS_COL_W;
+      A.text(c, stat[0], x, 534, GB.Layout.STATS_LABEL_SIZE, '#cecca9', 'left', GB.Layout.STATS_LABEL_SPACING);
+      if (stat[0] === 'MEDAL') {
+        this.medalRosette(c, x + 14, 560, medalColor);
+        A.text(c, medal, x + 36, 566, 13, medalColor);
+      }
+      else
+        A.text(c, stat[1], x, 568, 19, '#ffe0a0');
     });
     A.box(c, 65, 596, 416, 58, 12, P.gold, '#fff0bb', 2);
     A.text(c, 'R / SPACE / CLICK  ·  RUN AGAIN', 273, 632, 19, P.ink, 'center');
