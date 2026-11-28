@@ -1,0 +1,71 @@
+{
+  "shots": [
+    {
+      "shot": "title",
+      "mode": "title",
+      "distance": 720,
+      "lives": 5,
+      "time": 0
+    },
+    {
+      "shot": "play1",
+      "mode": "play",
+      "distance": 26000.811253617096,
+      "lives": 5,
+      "time": 64.7499999999976
+    },
+    {
+      "shot": "play2",
+      "mode": "play",
+      "distance": 45340.0889648512,
+      "lives": 5,
+      "time": 108.48333333336574
+    },
+    {
+      "shot": "end",
+      "mode": "escaped",
+      "distance": 60001.5890074995,
+      "lives": 5,
+      "time": 141.44166666670236
+    }
+  ],
+  "controls": {
+    "start": true,
+    "jump": true,
+    "flap": true,
+    "slide": true,
+    "mouseDecoy": true,
+    "keyboardDecoy": true,
+    "pause": true,
+    "resume": true,
+    "restart": true,
+    "mute": true
+  },
+  "network": {
+    "errors": [],
+    "nonLocalRequests": []
+  },
+  "run": {
+    "mode": "escaped",
+    "seconds": 141.44166666670236,
+    "lives": 5,
+    "score": 114796.53333332378,
+    "distance": 60001.5890074995,
+    "checkpoints": [
+      {
+        "biome": 1,
+        "lives": 5
+      },
+      {
+        "biome": 2,
+        "lives": 5
+      }
+    ],
+    "steps": 16973
+  },
+  "caught": {
+    "mode": "caught",
+    "seconds": 20.958333333332785,
+    "lives": 1
+  }
+}

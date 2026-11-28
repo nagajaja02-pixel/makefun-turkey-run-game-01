@@ -506,9 +506,16 @@ GB.Game = class BarnyardBreakout {
         this.farmer.trip, this.vehicle === 'wheelbarrow');
       if (this.bucketTimer > 0 && this.biome === 1)
         A.bucket(c, fx + 72, GB.C.GROUND, this.time, this.farmer.trip > 0);
+      // Only the nearest hazard ahead gets a telegraph label, so two prompts never stack.
+      const nearest = this.hazards.reduce((best, h) => {
+        const dx = h.x - this.distance;
+        if (dx < -240 || dx > 1120)
+          return best;
+        return !best || dx < best.x - this.distance ? h : best;
+      }, null);
       for (const h of this.hazards) {
         if (this.chaseTimer <= 0 && h.x - this.distance > -240 && h.x - this.distance < 1120)
-          A.hazard(c, h, this);
+          A.hazard(c, h, this, h === nearest);
       }
       for (const v of this.pickups) {
         if (!v.taken && v.x - this.distance > -80 && v.x - this.distance < 1000)
@@ -547,7 +554,7 @@ GB.Game = class BarnyardBreakout {
         const measured = c.measureText(line);
         const half = measured && typeof measured.width === 'number' ? measured.width / 2 : line.length * 5;
         const baseX = this.shot === 'play1' ? 145 : Math.max(140, fx + 20);
-        const shoutX = GB.clamp(baseX, half + 8, GB.C.W - half - 8);
+        const shoutX = GB.clamp(baseX, half + GB.C.BARK_MARGIN, GB.C.W - half - GB.C.BARK_MARGIN);
         const shoutY = this.shot === 'play1' ? 345 : 254;
         A.text(c, line, shoutX, shoutY, 16, '#fff0c6', 'center', 4);
       }
@@ -613,22 +620,35 @@ GB.Game = class BarnyardBreakout {
     this.sceneOffset = staging.sceneOffset;
     Object.assign(this.player, {
       y: staging.playerY, grounded: false, duck: false, invuln: 0,
-      shield: staging.shield, boost: staging.boost, squash: 0, gliding: false
+      shield: staging.shield, magnet: staging.magnet || 0, boost: staging.boost, squash: 0, gliding: false
     });
     Object.assign(this.farmer, { gap: staging.gap, lunge: staging.lunge, stun: staging.stun, trip: 0 });
     this.hazards = [];
-    const oven = GB.Entities.hazard('oven', this.distance + staging.ovenX);
-    const knife = GB.Entities.hazard('knife', this.distance + staging.knifeX);
-    knife.y = staging.knifeY;
-    this.hazards.push(oven, knife);
     this.pickups = [];
     if (dawn) {
+      // Pumpkin-patch tableau: scarecrow and cart in the lane, a golden corn, the magnet
+      // pulling a corn arc toward the shielded turkey, and the farmer lunging at a safe gap.
+      this.hazards.push(
+        GB.Entities.hazard('scarecrow', this.distance + staging.scarecrowX),
+        GB.Entities.hazard('cart', this.distance + staging.cartX));
+      this.pickups.push(
+        GB.Entities.pickup('goldenCorn', this.distance + staging.goldenCornX, staging.goldenCornY),
+        GB.Entities.pickup('magnet', this.distance + staging.magnetX, staging.magnetY));
       for (let i = 0; i < GB.Showcase.CORN_COUNT; i++) {
         const dx = GB.Showcase.CORN_START + i * GB.Showcase.CORN_SPACING;
         const y = GB.Showcase.CORN_Y - Math.sin(i / GB.Showcase.CORN_ARC_SEGMENTS * Math.PI) *
           GB.Showcase.CORN_ARC_HEIGHT;
         this.pickups.push(GB.Entities.pickup('corn', this.distance + dx, y));
       }
+    }
+    else {
+      const oven = GB.Entities.hazard('oven', this.distance + staging.ovenX);
+      const knife = GB.Entities.hazard('knife', this.distance + staging.knifeX);
+      knife.y = staging.knifeY;
+      const pot = GB.Entities.hazard('pot', this.distance + staging.potX);
+      pot.active = true;
+      pot.stage = 'boiling';
+      this.hazards.push(oven, knife, pot);
     }
     this.particles = [];
     this.decoys = [];
@@ -645,7 +665,6 @@ GB.Game = class BarnyardBreakout {
       GB.Particles.burst(this, GB.Showcase.EMBER_X, GB.Showcase.EMBER_Y, GB.Showcase.EMBER_COUNT, 'ember');
       GB.Particles.popup(this, 130, 260, 'CORN-FUSED!', GB.P.mint, 24);
       GB.Particles.popup(this, GB.Layout.DECOY_CARD_X, 263, 'DECOY DISTRACTION!  ×' + this.combo, GB.P.gold, 23);
-      GB.Particles.popup(this, 997, 314, 'GOBBLE COMBO  ×' + this.combo, GB.P.mint, 22);
     }
   }
   /** Advance the fixed-step accumulator and draw one animation frame. */

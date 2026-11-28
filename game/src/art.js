@@ -72,7 +72,7 @@ GB.Art = {
   sky(c, biome) {
     const g = c.createLinearGradient(0, 0, 0, 610);
     const colors = [
-      ['#214a65', '#7eb6bd', '#cde4cc'], ['#795137', '#efad55', '#ffe3a0'], ['#302745', '#91566f', '#db9290']
+      ['#6b5a78', '#e2a06a', '#ffd9a0'], ['#6e4526', '#f5a93f', '#ffe6a8'], ['#302745', '#91566f', '#db9290']
     ][biome];
     g.addColorStop(0, colors[0]);
     g.addColorStop(.56, colors[1]);
@@ -87,14 +87,14 @@ GB.Art = {
     this.lightShafts(c, s);
     const sunX = b === 0 ? 220 : b === 2 ? 1045 : 945;
     const halo = c.createRadialGradient(sunX, 250, 10, sunX, 250, 290);
-    halo.addColorStop(0, b === 0 ? '#c1f1ff50' : '#ffe5a770');
+    halo.addColorStop(0, '#ffe5a770');
     halo.addColorStop(1, '#ffe5a700');
     c.fillStyle = halo;
     c.fillRect(0, 0, 1280, 580);
     const finaleGlow = s.finale ? 1.22 : 1;
     c.save();
     c.filter = `brightness(${finaleGlow}) saturate(${finaleGlow})`;
-    this.ellipse(c, sunX, 250, 73, 73, ['#d9eece', '#ffe5a2', '#edb4ac'][b]);
+    this.ellipse(c, sunX, 250, 73, 73, ['#ffe9b0', '#ffe5a2', '#edb4ac'][b]);
     c.restore();
     c.save();
     c.globalAlpha = b === 1 ? .15 : .055;
@@ -111,7 +111,7 @@ GB.Art = {
       const offset = (d * (k ? .12 : .045)) % 1480;
       for (let i = -1; i < 2; i++) {
         const x = i * 1480 - offset;
-        c.fillStyle = [['#7aabb0', '#456e75'], ['#b79758', '#797547'], ['#796883', '#514c69']][b][k];
+        c.fillStyle = [['#b8a67a', '#7a6a4a'], ['#b79758', '#797547'], ['#796883', '#514c69']][b][k];
         c.beginPath();
         c.moveTo(x, 510);
         c.bezierCurveTo(x + 210, 260 - k * 20, x + 450, 340, x + 700, 420);
@@ -173,7 +173,7 @@ GB.Art = {
     this.box(c, 0, 513, 1280, 9, 0, '#a88150');
     this.box(c, 0, 550, 1280, 8, 0, '#86623e');
     const ground = c.createLinearGradient(0, 574, 0, 720);
-    ground.addColorStop(0, ['#799a87', '#a96b3c', '#967078'][b]);
+    ground.addColorStop(0, ['#8f9a6b', '#a96b3c', '#967078'][b]);
     ground.addColorStop(.1, ['#3b5554', '#563f32', '#4b3c51'][b]);
     ground.addColorStop(1, '#263237');
     c.fillStyle = ground;
@@ -202,7 +202,7 @@ GB.Art = {
   lightShafts(c, s) {
     c.save();
     c.globalCompositeOperation = 'screen';
-    const colors = ['#b5edff', '#ffe2a0', '#eda8cb'];
+    const colors = ['#ffd9a0', '#ffe2a0', '#eda8cb'];
     for (let i = 0; i < 4; i++) {
       const x = -220 + i * 310 + Math.sin(s.time * .13 + i) * 25;
       const beam = c.createLinearGradient(x, 0, x + 430, 590);
@@ -229,7 +229,7 @@ GB.Art = {
       c.translate(x, y);
       c.scale(1, .12);
       const fog = c.createRadialGradient(0, 0, 5, 0, 0, 240);
-      fog.addColorStop(0, '#d6f6f338');
+      fog.addColorStop(0, '#ffe8c838');
       fog.addColorStop(1, '#d6f6f300');
       c.fillStyle = fog;
       c.fillRect(-240, -240, 480, 480);
@@ -244,7 +244,7 @@ GB.Art = {
     for (let i = -1; i < 14; i++) {
       const x = i * 109 - (s.distance * 1.42) % 109;
       const bend = Math.sin(s.time * 1.6 + i) * 5;
-      const color = ['#78b9b0', '#dba353', '#a17b9e'][s.biome];
+      const color = ['#c9a86a', '#dba353', '#a17b9e'][s.biome];
       this.line(c, [[x, 637], [x + 6, 611], [x + bend, 596]], color, 3);
       this.line(c, [[x + 6, 637], [x + 19, 610], [x + 28 + bend, 605]], color, 3);
     }
@@ -325,7 +325,8 @@ GB.Art = {
       this.line(c, [[x - 130 + i * 135, y - 150], [x - 75 + i * 135, y - 150]], '#e4c28c', 4);
     }
     this.box(c, x + 130, y - 375, 55, 106, 2, '#985941');
-    this.text(c, 'THE LAST SUPPER', x + 220, y - 70, 19, '#564c3c', 'center');
+    this.box(c, x + 130, y - 94, 180, 32, 5, '#2e2a26', '#d8ae74', 2);
+    this.text(c, 'THE LAST SUPPER', x + 220, y - 70, 19, '#ffe9c1', 'center');
   },
   /** Draw a ribbed pumpkin with a curled stem. */
   pumpkin(c, x, y, r = 30) {
@@ -428,7 +429,7 @@ GB.Art = {
   vignette(c, biome = 0) {
     const g = c.createRadialGradient(640, 330, 260, 640, 330, 760);
     g.addColorStop(0, '#0c202600');
-    g.addColorStop(1, ['#092c438a', '#492d2678', '#22152caa'][biome]);
+    g.addColorStop(1, ['#3a2418a0', '#492d2678', '#22152caa'][biome]);
     c.fillStyle = g;
     c.fillRect(0, 0, 1280, 720);
   }
@@ -631,7 +632,7 @@ GB.Art.wheelbarrow = function (c, x, y, t, broken = false) {
   c.restore();
 };
 /** Render the real hazard's telegraph and active shape. */
-GB.Art.hazard = function (c, h, s) {
+GB.Art.hazard = function (c, h, s, showLabel = true) {
   const x = h.x - s.distance + GB.C.PLAYER_X, y = GB.C.GROUND, t = s.time, A = this;
   switch (h.type) {
     case 'pumpkin':
@@ -736,12 +737,12 @@ GB.Art.hazard = function (c, h, s) {
       A.line(c, [[x + 25, y - 29], [x + 31, y - 1]], '#343638', 8);
       A.ellipse(c, x, y - 95, 51, 8, '#77716b', 0, '#292e31', 4);
       A.ellipse(c, x, y - 102, 15, 5, '#a3a09a', 0, '#393b3b', 2);
-      for (let i = 0; i < 3; i++) {
-        const rise = (t * 48 + i * 31 + h.phase * 10) % 74;
+      for (let i = 0; i < 4; i++) {
+        const rise = (t * 48 + i * 23 + h.phase * 10) % 74;
         const wobble = Math.sin(t * 11 + i * 2) * 5;
         if (h.active)
-          A.ellipse(c, x - 24 + i * 24 + wobble, y - 102 - rise - boil * 3, 8 + i % 2 * 3,
-            12 + i % 2 * 3, '#f3e9d788');
+          A.ellipse(c, x - 30 + i * 20 + wobble, y - 102 - rise - boil * 3, 10 + i % 2 * 3,
+            16 + i % 2 * 4, '#f3e9d7cc');
       }
       if (!h.active)
         A.text(c, 'CALM', x, y - 112, 13, '#d4c8aa', 'center', 3);
@@ -773,7 +774,7 @@ GB.Art.hazard = function (c, h, s) {
       break;
     }
   }
-  if (x > 430 && x < 1230) {
+  if (showLabel && x > 430 && x < 1230) {
     const label = {
       pumpkin: 'JUMP',
       knife: 'SLIDE',

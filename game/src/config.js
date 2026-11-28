@@ -46,6 +46,7 @@ GB.C = Object.freeze({
   CHECKPOINT_POPUP_X: 650,
   CHECKPOINT_POPUP_Y: 315,
   CHECKPOINT_POPUP_SIZE: 34,
+  BARK_MARGIN: 24,
   FINALE_DISTANCE: 1400,
   FINALE_GAP: 270,
   FINALE_EVENT_TIME: 3,
@@ -248,7 +249,7 @@ GB.Showcase = Object.freeze({
   OVEN_X: 6000,
   OVEN_LOOKAHEAD: .85,
   OVEN_FLAP_WINDOW: 450,
-  PLAY1_DISTANCE: 6015,
+  PLAY1_DISTANCE: 26000,
   PLAY2_DISTANCE: 45090,
   MAX_STEPS: 26000,
   DECOY_STEPS: 70,
@@ -257,19 +258,19 @@ GB.Showcase = Object.freeze({
   WEATHER_STEPS: 150,
   WEATHER_DT: .02,
   DAWN: Object.freeze({
-    sceneOffset: 150, playerY: 326, shield: 8, boost: 0, gap: 145, lunge: 1, stun: 0,
-    ovenX: 45, knifeX: 580, knifeY: 393
+    sceneOffset: 150, playerY: 440, shield: 8, magnet: 6, boost: 0, gap: 150, lunge: .85, stun: 0,
+    scarecrowX: 480, cartX: 780, goldenCornX: 300, goldenCornY: 380, magnetX: 120, magnetY: 450
   }),
   DUSK: Object.freeze({
     sceneOffset: 180, playerY: 443, shield: 0, boost: 3, gap: 195, lunge: 0, stun: 3,
-    ovenX: 480, knifeX: 700, knifeY: 466
+    ovenX: 480, knifeX: 640, knifeY: 430, potX: 780
   }),
-  CORN_COUNT: 6,
-  CORN_START: 155,
-  CORN_SPACING: 71,
-  CORN_Y: 365,
+  CORN_COUNT: 5,
+  CORN_START: 210,
+  CORN_SPACING: 62,
+  CORN_Y: 430,
   CORN_ARC_SEGMENTS: 5,
-  CORN_ARC_HEIGHT: 110,
+  CORN_ARC_HEIGHT: 60,
   DECOY_X: 37,
   DECOY_Y: 473,
   CONFETTI_X: 30,
