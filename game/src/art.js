@@ -1,4 +1,4 @@
-// Procedural storybook scenery, parallax architecture, props and shared vector primitives.
+// Procedural biome lighting, layered scenery, expressive chase actors and vector effects.
 'use strict';
 const HUD_DECOY_CARD_LEFT = 990;
 const HAZARD_PROMPT_HALF_WIDTH = 35;
@@ -75,7 +75,7 @@ GB.Art = {
   sky(c, biome) {
     const g = c.createLinearGradient(0, 0, 0, 610);
     const colors = [
-      ['#36595b', '#edac75', '#ffe0a1'], ['#685576', '#ec9360', '#ffe5a3'], ['#233d51', '#d17660', '#f8c174']
+      ['#214a65', '#7eb6bd', '#cde4cc'], ['#795137', '#efad55', '#ffe3a0'], ['#302745', '#91566f', '#db9290']
     ][biome];
     g.addColorStop(0, colors[0]);
     g.addColorStop(.56, colors[1]);
@@ -87,15 +87,16 @@ GB.Art = {
   background(c, s) {
     const b = s.biome, t = s.time, d = s.distance;
     this.sky(c, b);
-    const sunX = b === 2 ? 1045 : 945;
+    this.lightShafts(c, s);
+    const sunX = b === 0 ? 220 : b === 2 ? 1045 : 945;
     const halo = c.createRadialGradient(sunX, 250, 10, sunX, 250, 290);
-    halo.addColorStop(0, '#ffe5a770');
+    halo.addColorStop(0, b === 0 ? '#c1f1ff50' : '#ffe5a770');
     halo.addColorStop(1, '#ffe5a700');
     c.fillStyle = halo;
     c.fillRect(0, 0, 1280, 580);
-    this.ellipse(c, sunX, 250, 73, 73, '#ffe5a2');
+    this.ellipse(c, sunX, 250, 73, 73, ['#d9eece', '#ffe5a2', '#edb4ac'][b]);
     c.save();
-    c.globalAlpha = .15;
+    c.globalAlpha = b === 1 ? .15 : .055;
     c.fillStyle = '#fff2ce';
     for (let i = 0; i < 9; i++) {
       c.beginPath();
@@ -109,7 +110,7 @@ GB.Art = {
       const offset = (d * (k ? .12 : .045)) % 1480;
       for (let i = -1; i < 2; i++) {
         const x = i * 1480 - offset;
-        c.fillStyle = k ? '#6a7c60' : '#8e9b7b';
+        c.fillStyle = [['#7aabb0', '#456e75'], ['#b79758', '#797547'], ['#796883', '#514c69']][b][k];
         c.beginPath();
         c.moveTo(x, 510);
         c.bezierCurveTo(x + 210, 260 - k * 20, x + 450, 340, x + 700, 420);
@@ -121,25 +122,31 @@ GB.Art = {
     }
     for (let i = -1; i < 5; i++) {
       const x = i * 420 - (d * .22) % 420;
+      if (b === 1)
+        this.castShadow(c, x, 545, 290, 22);
       this.tree(c, x, 460, .75 + (i % 2) * .15, b);
     }
-    const off = (d * .32) % 1800;
+    const off = s.sceneOffset === null ? (d * .32) % 1800 : s.sceneOffset;
     if (b === 0) {
       for (let i = -1; i < 2; i++) {
-        this.barn(c, i * 1800 + 640 - off, 460, 1);
+        this.barn(c, i * 1800 + 1040 - off, 460, .78);
         this.silo(c, i * 1800 + 1080 - off, 470);
       }
     }
     else if (b === 1) {
-      for (let i = -1; i < 6; i++)
-        this.pumpkin(c, i * 290 - (d * .28) % 290, 506, 43);
+      for (let i = -1; i < 6; i++) {
+        const px = i * 290 - (d * .28) % 290;
+        this.castShadow(c, px, 540, 175, 16);
+        this.pumpkin(c, px, 506, 43);
+      }
       this.windmill(c, 970 - off * .25, 410);
     }
     else {
       for (let i = -1; i < 2; i++) {
         const hx = i * 1800 + 600 - off;
         this.house(c, hx, 490);
-        this.oven(c, hx + 650, 550, t, true, 1.38);
+        if (s.sceneOffset === null)
+          this.oven(c, hx + 650, 550, t, true, 1.38);
         this.box(c, hx + 270, 480, 238, 20, 5, '#d8ae74', '#74553e', 3);
         this.box(c, hx + 280, 501, 17, 63, 2, '#7e6147');
         this.box(c, hx + 478, 501, 17, 63, 2, '#7e6147');
@@ -157,19 +164,25 @@ GB.Art = {
     // The fence is deliberately low to preserve silhouette contrast.
     for (let i = -1; i < 19; i++) {
       const x = i * 86 - (d * .55) % 86;
+      if (b === 1)
+        this.castShadow(c, x, 578, 135, 6);
       this.box(c, x, 490, 12, 90, 3, '#765a40');
       this.path(c, [[x, 490], [x + 6, 478], [x + 12, 490]], '#765a40');
     }
     this.box(c, 0, 513, 1280, 9, 0, '#a88150');
     this.box(c, 0, 550, 1280, 8, 0, '#86623e');
     const ground = c.createLinearGradient(0, 574, 0, 720);
-    ground.addColorStop(0, '#a96b3c');
-    ground.addColorStop(.1, '#563f32');
+    ground.addColorStop(0, ['#799a87', '#a96b3c', '#967078'][b]);
+    ground.addColorStop(.1, ['#3b5554', '#563f32', '#4b3c51'][b]);
     ground.addColorStop(1, '#263237');
     c.fillStyle = ground;
     c.fillRect(0, 583, 1280, 137);
     c.fillStyle = '#edb05d';
     c.fillRect(0, 580, 1280, 7);
+    if (b === 1) {
+      for (let i = -1; i < 19; i++)
+        this.castShadow(c, i * 86 - (d * .55) % 86, 586, 175, 7);
+    }
     for (let i = 0; i < 70; i++) {
       const x = (i * 79.7 - d * .95) % 1320;
       this.line(c, [[x, 598 + (i % 7) * 13], [x + 9, 596 + (i % 7) * 13]], i % 3 ? '#8e6841' : '#c58e4b', 2);
@@ -181,14 +194,60 @@ GB.Art = {
         [x, 720], [x + 9, 676], [x + 18, 704], [x + 31, 661], [x + 33, 709], [x + 53, 689], [x + 42, 720]
       ], '#152e30');
     }
-    for (let i = 0; i < 10; i++) {
-      const x = (i * 173 + t * 18) % 1350 - 30, y = 225 + (i * 71) % 300 + Math.sin(t + i) * 13;
+    if (b === 0)
+      this.mist(c, s);
+  },
+  /** Feathered diagonal beams establish the direction and color of each biome's light. */
+  lightShafts(c, s) {
+    c.save();
+    c.globalCompositeOperation = 'screen';
+    const colors = ['#b5edff', '#ffe2a0', '#eda8cb'];
+    for (let i = 0; i < 4; i++) {
+      const x = -220 + i * 310 + Math.sin(s.time * .13 + i) * 25;
+      const beam = c.createLinearGradient(x, 0, x + 430, 590);
+      beam.addColorStop(0, colors[s.biome] + '25');
+      beam.addColorStop(1, colors[s.biome] + '00');
+      this.path(c, [[x, 0], [x + 60, 0], [x + 650, 590], [x + 330, 590]], beam);
+    }
+    c.restore();
+  },
+  /** Stretch a soft ground silhouette away from the golden-hour light. */
+  castShadow(c, x, y, length, width) {
+    const shade = c.createLinearGradient(x, y, x + length, y + 24);
+    shade.addColorStop(0, '#503d4260');
+    shade.addColorStop(1, '#503d4200');
+    this.path(c, [[x - width, y], [x + width, y], [x + length, y + 30], [x + length - width, y + 40]], shade);
+  },
+  /** Low drifting dawn mist stays behind the actors and obstacles. */
+  mist(c, s) {
+    c.save();
+    for (let i = 0; i < 5; i++) {
+      const x = ((i * 337 + s.time * (7 + i) - s.distance * .08) % 1800 + 1800) % 1800 - 260;
+      const y = 534 + i * 10;
       c.save();
       c.translate(x, y);
-      c.rotate(t * .2 + i);
-      this.ellipse(c, 0, 0, 7, 3, i % 2 ? '#ffc778' : '#c67942', .3);
+      c.scale(1, .12);
+      const fog = c.createRadialGradient(0, 0, 5, 0, 0, 240);
+      fog.addColorStop(0, '#d6f6f338');
+      fog.addColorStop(1, '#d6f6f300');
+      c.fillStyle = fog;
+      c.fillRect(-240, -240, 480, 480);
       c.restore();
     }
+    c.restore();
+  },
+  /** Fast, translucent near-camera grasses cross only the bottom of the playable lane. */
+  foreground(c, s) {
+    c.save();
+    c.globalAlpha = .32;
+    for (let i = -1; i < 14; i++) {
+      const x = i * 109 - (s.distance * 1.42) % 109;
+      const bend = Math.sin(s.time * 1.6 + i) * 5;
+      const color = ['#78b9b0', '#dba353', '#a17b9e'][s.biome];
+      this.line(c, [[x, 637], [x + 6, 611], [x + bend, 596]], color, 3);
+      this.line(c, [[x + 6, 637], [x + 19, 610], [x + 28 + bend, 605]], color, 3);
+    }
+    c.restore();
   },
   /** Draw one autumn canopy and branching trunk. */
   tree(c, x, y, k, b) {
@@ -251,7 +310,16 @@ GB.Art = {
     this.path(c, [[x - 245, y - 255], [x + 10, y - 390], [x + 300, y - 255]], '#344b50', '#efc983', 7);
     for (let i = 0; i < 3; i++) {
       this.box(c, x - 140 + i * 135, y - 200, 75, 100, 3, '#f4d093', '#7a6651', 6);
-      this.box(c, x - 132 + i * 135, y - 191, 59, 81, 2, '#597b7d');
+      const wx = x - 103 + i * 135, wy = y - 150;
+      const light = c.createRadialGradient(wx, wy, 10, wx, wy, 96);
+      light.addColorStop(0, '#ffcb6870');
+      light.addColorStop(1, '#ffcb6800');
+      c.fillStyle = light;
+      c.fillRect(wx - 96, wy - 96, 192, 192);
+      const pane = c.createLinearGradient(0, wy - 45, 0, wy + 45);
+      pane.addColorStop(0, '#fff2ac');
+      pane.addColorStop(1, '#f7a943');
+      this.box(c, x - 132 + i * 135, y - 191, 59, 81, 2, pane);
       this.line(c, [[x - 103 + i * 135, y - 190], [x - 103 + i * 135, y - 111]], '#e4c28c', 4);
       this.line(c, [[x - 130 + i * 135, y - 150], [x - 75 + i * 135, y - 150]], '#e4c28c', 4);
     }
@@ -297,6 +365,16 @@ GB.Art = {
     c.translate(x, y);
     c.scale(k, k);
     if (active) {
+      c.save();
+      c.translate(0, 14);
+      c.scale(1, .24);
+      const spill = c.createRadialGradient(0, 0, 8, 0, 0, 170);
+      spill.addColorStop(0, '#ffda7cb0');
+      spill.addColorStop(.4, '#ff9d3650');
+      spill.addColorStop(1, '#ff9d3600');
+      c.fillStyle = spill;
+      c.fillRect(-170, -170, 340, 340);
+      c.restore();
       const glow = c.createRadialGradient(0, -65, 10, 0, -65, 190);
       glow.addColorStop(0, '#ffc04e70');
       glow.addColorStop(1, '#ff6a2000');
@@ -346,10 +424,10 @@ GB.Art = {
     }
   },
   /** Darken scene edges while preserving the central action. */
-  vignette(c) {
+  vignette(c, biome = 0) {
     const g = c.createRadialGradient(640, 330, 260, 640, 330, 760);
     g.addColorStop(0, '#0c202600');
-    g.addColorStop(1, '#0a202c80');
+    g.addColorStop(1, ['#092c438a', '#492d2678', '#22152caa'][biome]);
     c.fillStyle = g;
     c.fillRect(0, 0, 1280, 720);
   }
@@ -415,39 +493,76 @@ GB.Art.turkey = function (c, x, y, k = 1, pose = {}) {
   }
   c.restore();
 };
-/** Farmer Bramble's net and fork telegraph the chasing silhouette. */
+/** Animate Bramble's readable chase, reach, stumble and dizzy poses with a swinging net. */
 GB.Art.farmer = function (c, x, y, t, stunned = false, lunge = 0, k = 1, trip = 0) {
-  const A = this;
+  const A = this, stumble = trip > 0, reach = stunned || stumble ? 0 : lunge;
+  const stride = Math.sin(t * 14), wobble = Math.sin(t * 7);
   c.save();
   c.translate(x, y);
   c.scale(k, k);
-  c.rotate(lunge * .08 + (trip > 0 ? .7 * Math.min(1, trip) : 0));
-  const step = Math.sin(t * 14);
   A.ellipse(c, 0, 5, 44, 9, '#102a3260');
-  A.line(c, [[-15, -42], [-25 + step * 14, -5], [-10 + step * 20, -3]], '#263c48', 15);
-  A.line(c, [[16, -42], [26 - step * 14, -5], [42 - step * 20, -3]], '#263c48', 15);
+  c.rotate(stunned ? wobble * .1 - .08 : stumble ? .42 + wobble * .15 : .13 + reach * .24);
+  A.line(c, [[-15, -42], [-30 + stride * 18 - reach * 22, -19], [-16 + stride * 23 - reach * 30, -3]],
+    '#263c48', 16);
+  A.line(c, [[16, -42], [29 - stride * 18, -22], [45 - stride * 20, -3]], '#263c48', 16);
   A.box(c, -36, -97, 71, 68, 13, '#487b76', '#203a40', 4);
   A.path(c, [[-28, -95], [-17, -95], [-13, -65], [17, -65], [22, -95], [32, -95], [33, -35], [-31, -35]], '#294d5a',
     '#1b343e', 3);
   A.box(c, -10, -66, 26, 24, 3, '#54818a');
   A.ellipse(c, 3, -120, 27, 31, '#efb879', .1, '#724a35', 3);
   A.ellipse(c, 28, -113, 12, 8, '#e59a69');
-  A.ellipse(c, 19, -124, 4, 5, '#213b40');
-  A.ellipse(c, 0, -124, 4, 5, '#213b40');
-  A.line(c, [[-7, -136], [6, -131]], '#6a4434', 4);
-  A.line(c, [[14, -133], [26, -139]], '#6a4434', 4);
-  A.ellipse(c, 13, -106, 12, 7, '#784533');
-  A.ellipse(c, 5, -109, 10, 5, '#8a583b', -.2);
-  A.ellipse(c, 22, -109, 10, 5, '#8a583b', .2);
+  if (stunned) {
+    for (const ex of [-1, 19]) {
+      const spiral = [];
+      for (let j = 0; j < 19; j++) {
+        const a = j * .65;
+        spiral.push([ex + Math.cos(a) * j * .32, -122 + Math.sin(a) * j * .32]);
+      }
+      A.line(c, spiral, '#28343d', 2.5);
+    }
+    A.ellipse(c, 13, -101, 8, 10, '#573b37', .1, '#442c31', 2);
+  }
+  else {
+    A.ellipse(c, 0, -123, 7, stumble ? 9 : 7, '#fff3cf');
+    A.ellipse(c, 20, -123, 7, stumble ? 9 : 7, '#fff3cf');
+    A.ellipse(c, 3, -122, 3, 4, '#213b40');
+    A.ellipse(c, 23, -122, 3, 4, '#213b40');
+    A.line(c, [[-8, stumble ? -134 : -137], [7, -132]], '#6a4434', 4);
+    A.line(c, [[14, -132], [28, stumble ? -134 : -139]], '#6a4434', 4);
+    if (reach > .55 || stumble)
+      A.ellipse(c, 15, -103, stumble ? 7 : 11, 11, '#57332f', 0, '#713f31', 2);
+    else {
+      A.box(c, 1, -109, 27, 12, 4, '#fff0cb', '#713f31', 3);
+      A.line(c, [[3, -103], [26, -103]], '#a47d62', 1.5);
+      A.line(c, [[13, -108], [13, -98]], '#a47d62', 1.5);
+    }
+  }
   A.box(c, -31, -156, 57, 24, 5, '#b77f45', '#604c35', 3);
   A.ellipse(c, -2, -136, 49, 8, '#d5aa66', 0, '#604c35', 3);
   A.box(c, -28, -144, 53, 9, 0, '#6c5140');
-  A.line(c, [[-29, -86], [-57, -109], [-46, -131]], '#c17b52', 12);
-  A.line(c, [[32, -86], [55, -110], [80, -111]], '#efb879', 13);
-  A.line(c, [[77, -107], [112, -235]], '#c8a16a', 6);
+  const pump = stumble ? Math.sin(t * 19) * 45 : stride * 18;
+  A.line(c, [[-29, -86], [-59, -86 + pump], [-67, -113 + pump]], '#c17b52', 13);
   c.save();
-  c.translate(115, -239);
-  c.rotate(.35);
+  c.translate(29, -86);
+  const swing = stunned ? -.5 + wobble * .18 : stumble ? Math.sin(t * 13) * .9 : -.58 + stride * .16 + reach * 1.5;
+  c.rotate(swing);
+  A.line(c, [[0, 0], [30, -24], [43, -47]], '#efb879', 14);
+  A.line(c, [[43, -43], [50, -142]], '#e6c58c', 6);
+  if (reach > .55) {
+    c.save();
+    c.strokeStyle = '#fff0ba99';
+    c.lineWidth = 5;
+    c.beginPath();
+    c.arc(0, 0, 156, -2.2, -.6);
+    c.stroke();
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(0, 0, 169, -2.1, -.8);
+    c.stroke();
+    c.restore();
+  }
+  c.translate(50, -167);
+  c.rotate(.2);
   A.ellipse(c, 0, 0, 40, 46, '#f9e6ab12', 0, '#e3cf9a', 5);
   c.save();
   c.beginPath();
@@ -459,15 +574,12 @@ GB.Art.farmer = function (c, x, y, t, stunned = false, lunge = 0, k = 1, trip = 
   }
   c.restore();
   c.restore();
-  A.line(c, [[-50, -129], [-78, -231]], '#bba578', 5);
-  for (let i = 0; i < 3; i++)
-    A.line(c, [[-78, -231], [-92 + i * 13, -252], [-94 + i * 13, -268]], '#d4d4b7', 3);
   if (stunned) {
-    for (let i = 0; i < 3; i++) {
-      const a = t * 3 + i * 2.1;
-      A.text(c, '✦', Math.cos(a) * 38, -182 + Math.sin(a) * 11, 25, '#ffdf70', 'center', 2);
+    A.ellipse(c, 0, -191, 57, 17, '#ffe5870d', 0, '#ffe58780', 2);
+    for (let i = 0; i < 4; i++) {
+      const a = t * 3 + i * Math.PI / 2;
+      A.text(c, '✦', Math.cos(a) * 57, -183 + Math.sin(a) * 17, 32, '#ffe97d', 'center', 4);
     }
-    A.text(c, '?!', 0, -195, 23, '#ffe3a5', 'center', 3);
   }
   c.restore();
 };
@@ -558,8 +670,11 @@ GB.Art.pickup = function (c, p, s) {
     this.text(c, '»', x, y - 15, 23, '#ffdb78', 'center', 3);
   }
 };
+/** Paint action fragments or softly fading weather, with a distinct silhouette for each kind. */
 GB.Art.particle = function (c, p) {
   c.globalAlpha = GB.clamp(p.life / p.max, 0, 1);
+  if (p.ambient)
+    c.globalAlpha *= Math.min(1, (p.max - p.life) * 2) * (p.kind === 'mote' ? .45 : .8);
   if (p.kind === 'text') {
     this.text(c, p.label, p.x, p.y, p.size || 25, p.color, 'center', 4);
   }
@@ -567,7 +682,21 @@ GB.Art.particle = function (c, p) {
     c.save();
     c.translate(p.x, p.y);
     c.rotate(p.rot);
-    if (p.kind === 'feather') {
+    if (p.kind === 'leaf') {
+      c.scale(Math.cos(p.rot) * .5 + .65, 1);
+      this.path(c, [[-p.size, 0], [-2, -5], [p.size, 0], [0, 5]], p.color);
+      this.line(c, [[-p.size, 0], [p.size, 0]], '#8c5a39', 1);
+    }
+    else if (p.kind === 'mote' || p.kind === 'firefly') {
+      if (p.kind === 'firefly') {
+        const glow = c.createRadialGradient(0, 0, 0, 0, 0, 13);
+        glow.addColorStop(0, '#ffcf6755');
+        glow.addColorStop(1, '#ffcf6700');
+        this.ellipse(c, 0, 0, 13, 13, glow);
+      }
+      this.ellipse(c, 0, 0, p.size, p.size, p.color);
+    }
+    else if (p.kind === 'feather') {
       this.ellipse(c, 0, 0, 4, 12, p.color, .3);
       this.line(c, [[0, -8], [0, 10]], '#ffefbc', 1);
     }
@@ -576,4 +705,18 @@ GB.Art.particle = function (c, p) {
     c.restore();
   }
   c.globalAlpha = 1;
+};
+/** Draw time-driven horizontal streaks behind a pie-powered turkey before its silhouette. */
+GB.Art.boostTrail = function (c, s) {
+  if (s.player.boost <= 0)
+    return;
+  c.save();
+  for (let i = 0; i < 9; i++) {
+    const phase = (s.time * 3 + i * .173) % 1;
+    const x = GB.C.PLAYER_X - 65 - phase * 180;
+    const y = s.player.y - 22 - (i % 5) * 17;
+    c.globalAlpha = (1 - phase) * .6;
+    this.line(c, [[x - 24 - i % 3 * 10, y], [x, y]], i % 2 ? '#fff1b1' : '#aee9dc', 3);
+  }
+  c.restore();
 };

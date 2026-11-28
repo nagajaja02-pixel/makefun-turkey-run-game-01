@@ -1,4 +1,4 @@
-// Deterministic chase state machine, fixed-step simulation and layered canvas composition.
+// Deterministic chase simulation, cosmetic atmosphere, layered composition and screenshot tableaux.
 'use strict';
 const PLAY1_SHOWCASE_OVEN_X = 6000;
 const PLAY1_OVEN_JUMP_LOOKAHEAD = .85;
@@ -60,6 +60,9 @@ GB.Game = class BarnyardBreakout {
       eventTime: 0,
       rand: GB.random(this.seed + 17),
       dustClock: 0,
+      ambientClock: 0,
+      trailClock: 0,
+      sceneOffset: null,
       camY: 0
     });
     this.pendingJump = false;
@@ -163,7 +166,7 @@ GB.Game = class BarnyardBreakout {
         this.audio.sfx('gobble');
         GB.Particles.burst(this, d.x, d.y, 15, 'confetti');
         GB.Particles.popup(this, Math.max(150, d.x), d.y - 80, 'CORN-FUSED!', GB.P.mint, 25);
-        GB.Particles.popup(this, 920, 350, 'DECOY DISTRACTION!  ×' + this.combo, GB.P.gold, 31);
+        GB.Particles.popup(this, 990, 270, 'DECOY DISTRACTION!  ×' + this.combo, GB.P.gold, 23);
       }
     }
     this.decoys = this.decoys.filter(d => d.life > 0);
@@ -233,6 +236,7 @@ GB.Game = class BarnyardBreakout {
       GB.Particles.burst(this, GB.C.PLAYER_X - 25, GB.C.GROUND, 2, 'dust');
       this.dustClock = p.boost > 0 ? .035 : .085;
     }
+    GB.Particles.atmosphere(this, dt);
     GB.Particles.update(this, dt);
     this.camY = GB.lerp(this.camY, (p.y - GB.C.GROUND) * .035, dt * 4);
     if (this.distance >= GB.C.FINISH)
@@ -316,8 +320,9 @@ GB.Game = class BarnyardBreakout {
       c.translate((this.rand() - .5) * this.shake, (this.rand() - .5) * this.shake);
     c.translate(0, -this.camY);
     A.background(c, this);
+    GB.Particles.draw(c, this, true);
     if (this.mode === 'title') {
-      A.oven(c, 1204, 583, this.time, true, .9);
+      A.oven(c, 1190, 583, this.time, true, .78);
       A.knife(c, 1192, 378, -.55);
       for (let i = 0; i < 5; i++)
         A.corn(c, 730 + i * 95, 455 - Math.sin(i) * 25, .65);
@@ -347,6 +352,7 @@ GB.Game = class BarnyardBreakout {
         c.restore();
         A.line(c, [[d.x + 30, d.y - 6], [d.x + 68, d.y - 12]], '#ffe19c', 3);
       }
+      A.boostTrail(c, this);
       A.turkey(c, GB.C.PLAYER_X, this.player.y, 1.12, {
         time: this.time,
         air: !this.player.grounded,
@@ -360,15 +366,15 @@ GB.Game = class BarnyardBreakout {
       GB.Particles.draw(c, this);
       // Directional chase typography floats in the negative space above the farmer.
       if (this.farmer.stun <= 0) {
-        A.text(c, this.farmer.gap < 110 ? 'DINNER IS SERVED!' : 'COME BACK, ENTRÉE!', Math.max(140, fx + 60), 297,
+        const shoutX = this.shot === 'play1' ? 145 : Math.max(140, fx + 20);
+        const shoutY = this.shot === 'play1' ? 345 : 254;
+        A.text(c, this.farmer.gap < 110 ? 'DINNER IS SERVED!' : 'COME BACK, ENTRÉE!', shoutX, shoutY,
           16, '#fff0c6', 'center', 4);
       }
-      else {
-        A.text(c, 'I REGRET EVERYTHING.', Math.max(150, fx + 55), 298, 15, '#c4f1c9', 'center', 4);
-      }
     }
+    A.foreground(c, this);
     c.restore();
-    A.vignette(c);
+    A.vignette(c, this.biome);
     if (this.mode === 'title')
       GB.UI.title(c, this);
     else
@@ -376,7 +382,7 @@ GB.Game = class BarnyardBreakout {
     if (this.mode === 'paused')
       GB.UI.pause(c, this);
   }
-  /** Fixed-seed screenshot states are reached by playing the real course with a pilot. */
+  /** Pilot the fixed-seed course, then freeze a composed showcase for each requested screenshot. */
   stageShot(name) {
     this.reset(name === 'title' ? 'title' : 'play');
     if (name === 'title') {
@@ -396,6 +402,8 @@ GB.Game = class BarnyardBreakout {
           this.step(GB.C.FIXED, this.pilot());
       }
     }
+    if (name === 'play1' || name === 'play2')
+      this.composeShot(name);
     this.shot = name;
     this.draw();
     return {
@@ -404,6 +412,48 @@ GB.Game = class BarnyardBreakout {
       lives: this.lives,
       time: this.elapsed
     };
+  }
+  /** Arrange frozen showcase props after the real pilot run; live course rules remain untouched. */
+  composeShot(name) {
+    const dawn = name === 'play1', px = GB.C.PLAYER_X;
+    this.banner = 0;
+    this.eventTime = 0;
+    this.camY = 0;
+    this.shake = 0;
+    this.sceneOffset = dawn ? 150 : 180;
+    Object.assign(this.player, {
+      y: dawn ? 326 : 443, grounded: false, duck: false, invuln: 0,
+      shield: dawn ? 8 : 0, boost: dawn ? 0 : 3, squash: 0, gliding: false
+    });
+    Object.assign(this.farmer, { gap: dawn ? 145 : 195, lunge: dawn ? 1 : 0, stun: dawn ? 0 : 3, trip: 0 });
+    this.hazards = [];
+    const oven = GB.Entities.hazard('oven', this.distance + (dawn ? 45 : 480));
+    const knife = GB.Entities.hazard('knife', this.distance + (dawn ? 580 : 700));
+    knife.y = dawn ? 393 : 466;
+    this.hazards.push(oven, knife);
+    this.pickups = [];
+    if (dawn) {
+      for (let i = 0; i < 6; i++) {
+        const dx = 155 + i * 71, y = 365 - Math.sin(i / 5 * Math.PI) * 110;
+        this.pickups.push(GB.Entities.pickup('corn', this.distance + dx, y));
+      }
+    }
+    this.particles = [];
+    this.decoys = [];
+    // Pre-roll only weather and trails so the frozen frame has an established atmosphere.
+    for (let i = 0; i < 150; i++) {
+      GB.Particles.atmosphere(this, .02);
+      GB.Particles.update(this, .02);
+    }
+    if (!dawn) {
+      const fx = px - this.farmer.gap;
+      this.decoys.push({ x: fx + 37, y: 473, impacted: true });
+      GB.Particles.burst(this, fx + 30, 466, 12, 'confetti');
+      GB.Particles.burst(this, 840, 380, 9, 'ember');
+      GB.Particles.popup(this, 130, 260, 'CORN-FUSED!', GB.P.mint, 24);
+      GB.Particles.popup(this, 990, 263, 'DECOY DISTRACTION!  ×' + this.combo, GB.P.gold, 23);
+      GB.Particles.popup(this, 997, 314, 'GOBBLE COMBO  ×' + this.combo, GB.P.mint, 22);
+    }
   }
   /** Advance the fixed-step accumulator and draw one animation frame. */
   frame(now) {

@@ -1,6 +1,31 @@
-// Lightweight, pooled-by-lifetime dust, feathers, embers, confetti and score lettering.
+// Seeded ambient weather, boost trails and lightweight lifetime-limited action effects.
 'use strict';
 GB.Particles = {
+  /** Emit modest biome weather and boost feathers without touching simulation entities. */
+  atmosphere(s, dt) {
+    s.ambientClock = (s.ambientClock || 0) - dt;
+    s.trailClock = (s.trailClock || 0) - dt;
+    const r = s.rand, b = s.biome;
+    if (s.ambientClock <= 0) {
+      s.ambientClock = .18;
+      const life = 3 + r() * 2;
+      s.particles.push({
+        kind: ['mote', 'leaf', 'firefly'][b], ambient: true,
+        x: 35 + r() * 1210, y: b === 2 ? 480 + r() * 105 : 200 + r() * 290,
+        vx: -12 - r() * 20, vy: b === 2 ? -18 - r() * 25 : b === 1 ? 27 + r() * 20 : -3,
+        life, max: life, size: b === 1 ? 7 + r() * 4 : 2 + r() * 2,
+        rot: r() * 6, color: ['#c9f5eb', '#edb64f', '#ffe783'][b]
+      });
+    }
+    if (s.player.boost > 0 && s.trailClock <= 0) {
+      s.trailClock = .055;
+      s.particles.push({
+        kind: 'feather', trail: true, x: GB.C.PLAYER_X - 65, y: s.player.y - 35 - r() * 35,
+        vx: -160 - r() * 80, vy: -15 + r() * 30, life: .48, max: .48,
+        size: 5, rot: r() * 3, color: '#ffe4a0'
+      });
+    }
+  },
   /** Emit cosmetic pieces using the world's independent effects seed. */
   burst(s, x, y, count, kind = 'dust') {
     for (let i = 0; i < count; i++) {
@@ -51,15 +76,28 @@ GB.Particles = {
       p.life -= dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      if (p.kind !== 'text')
+      if (p.ambient) {
+        p.x += Math.sin(s.time * 2 + p.rot) * dt * (p.kind === 'leaf' ? 24 : 7);
+        p.rot += dt * (p.kind === 'leaf' ? 1.8 : .3);
+      }
+      else if (p.kind !== 'text' && !p.trail)
         p.vy += dt * (p.kind === 'ember' ? -35 : p.kind === 'confetti' ? 90 : 250);
       p.rot += dt * 3;
     }
     s.particles = s.particles.filter(p => p.life > 0).slice(-450);
   },
   /** Render all live particles through the shared art module. */
-  draw(c, s) {
-    for (const p of s.particles)
-      GB.Art.particle(c, p);
+  draw(c, s, ambient = false) {
+    c.save();
+    if (ambient) {
+      c.beginPath();
+      c.rect(20, 190, 1240, 405);
+      c.clip();
+    }
+    for (const p of s.particles) {
+      if (!!p.ambient === ambient)
+        GB.Art.particle(c, p);
+    }
+    c.restore();
   }
 };

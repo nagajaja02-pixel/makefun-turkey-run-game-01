@@ -1,4 +1,4 @@
-// Large, high-contrast title, chase HUD, pause menu and comic endings.
+// High-contrast chase UI, cinematic title staging and an uncluttered sunrise escape ending.
 'use strict';
 GB.UI = {
   /** A small uppercase label with generous tracking supplied by canvas. */
@@ -49,16 +49,21 @@ GB.UI = {
     A.text(c, 'corn decoy', 455, 650, 15, '#efdfba');
     // The hero is a large animated version of the same player renderer.
     c.save();
-    c.translate(942, 560 + Math.sin(t * 4) * 3);
+    c.translate(1000, 560 + Math.sin(t * 4) * 3);
     c.rotate(-.06);
-    A.turkey(c, 0, 0, 2.17, {
+    A.turkey(c, 0, 0, 1.9, {
       time: t,
       air: true
     });
     c.restore();
     c.save();
-    c.filter = 'brightness(1.35) saturate(1.2)';
-    A.farmer(c, 690, 580, t, false, 0, 1.15);
+    const rim = c.createRadialGradient(745, 453, 15, 745, 453, 160);
+    rim.addColorStop(0, '#ffe7a348');
+    rim.addColorStop(1, '#ffe7a300');
+    c.fillStyle = rim;
+    c.fillRect(600, 290, 290, 310);
+    c.filter = 'brightness(1.55) saturate(1.15)';
+    A.farmer(c, 745, 580, t, false, 0, 1.25);
     c.restore();
     A.text(c, '“I have other', 1042, 151, 21, '#fff0c7', 'center', 4);
     A.text(c, 'dinner plans.”', 1051, 179, 21, '#fff0c7', 'center', 4);
@@ -180,7 +185,7 @@ GB.UI = {
       }
       A.path(c, [[0, 590], [280, 473], [610, 556], [920, 448], [1280, 493], [1280, 720], [0, 720]], '#617b68');
       A.path(c, [[0, 706], [260, 619], [615, 645], [907, 499], [1100, 519], [1280, 603], [1280, 720]], '#284c47');
-      A.turkey(c, 910, 523, 1.8, {
+      A.turkey(c, 790, 539, 1.55, {
         time: s.time,
         air: true
       });
@@ -200,6 +205,8 @@ GB.UI = {
     if (win) {
       for (let i = 0; i < 55; i++) {
         const x = (i * 191 + Math.sin(i) * 50) % 1280, y = (i * 83 + s.time * (12 + i % 5 * 6)) % 740 - 20;
+        if (x < 675 || x < 20 || x > 1260 || y < 22 || y > 695)
+          continue;
         c.save();
         c.translate(x, y);
         c.rotate(i + s.time);
