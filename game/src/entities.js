@@ -15,7 +15,9 @@ GB.Entities = {
       invuln: 0,
       shield: 0,
       boost: 0,
-      squash: 0
+      magnet: 0,
+      squash: 0,
+      stretch: 0
     };
   },
   /** Initialize the pursuer gap, stun and trip state. */
@@ -37,7 +39,9 @@ GB.Entities = {
       active: true,
       passed: false,
       hit: false,
-      announced: false
+      announced: false,
+      near: Infinity,
+      ducked: false
     };
   },
   /** Create an untaken collectible at a world coordinate. */

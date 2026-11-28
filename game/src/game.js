@@ -65,6 +65,21 @@ GB.Game = class BarnyardBreakout {
       sceneOffset: null,
       camY: 0
     });
+    this.runCount = this.runCount || 0;
+    this.harder = mode === 'harder' ? true : mode === 'play' ? !!this.harderNext : false;
+    this.harderNext = false;
+    this.nearMisses = 0;
+    this.perfectSlides = 0;
+    this.bucketTimer = 0;
+    this.chaseTimer = 0;
+    this.vehicleBreakTimer = 0;
+    this.vehicle = '';
+    this.finale = false;
+    this.finaleAnnounced = false;
+    this.slowMo = 0;
+    this.screenFlash = 0;
+    this.flashColor = '#fff0c4';
+    this.cameraZoom = 1;
     this.pendingJump = false;
     this.pendingDecoy = false;
     this.acc = 0;
@@ -80,6 +95,8 @@ GB.Game = class BarnyardBreakout {
     if (this.mode !== 'play')
       return;
     this.mode = win ? 'escaped' : 'caught';
+    if (win)
+      this.runCount++;
     this.endTime = 0;
     this.input.clear();
     if (win)
@@ -97,17 +114,19 @@ GB.Game = class BarnyardBreakout {
     };
   }
   /** Look ahead at the same public obstacle geometry a player can see. */
-  pilot(shot = null) {
+  pilot(shot = null, lagPx = 0) {
     const speed = this.speed(), h = this.hazards.find(h => !h.passed && h.x > this.distance - 80), p = this.player;
     let jump = false, duck = false;
     if (h) {
       const dx = h.x - this.distance;
+      const rule = GB.Level.hazardRules[h.type];
       const showcaseOvenJump = shot === 'play1' && h.type === 'oven' && h.x === PLAY1_SHOWCASE_OVEN_X;
       if (h.type === 'knife' || h.type === 'swing')
-        duck = dx < 210 && dx > -110;
+        duck = dx < 210 - lagPx && dx > -110;
       else {
-        const approach = h.type === 'oven' ? speed * (showcaseOvenJump ? PLAY1_OVEN_JUMP_LOOKAHEAD : .66) : speed * .43;
-        if (dx < approach && dx > 30 && p.grounded)
+        const approach = rule ? speed * rule.lookahead : h.type === 'oven' ?
+          speed * (showcaseOvenJump ? PLAY1_OVEN_JUMP_LOOKAHEAD : .66) : speed * .43;
+        if (dx < approach - lagPx && dx > 30 && p.grounded)
           jump = true;
         if (showcaseOvenJump && !p.grounded && !p.flapped && p.vy >= 0 && dx < PLAY1_OVEN_FLAP_WINDOW && dx > 0)
           jump = true;
@@ -122,7 +141,11 @@ GB.Game = class BarnyardBreakout {
   }
   /** Calculate gradually increasing forward speed and pie boost. */
   speed() {
-    return GB.C.BASE_SPEED + Math.min(65, this.distance / 1000) + (this.player.boost > 0 ? 95 : 0);
+    const harder = this.harder ? GB.C.HARDER_SPEED : 0;
+    const finale = this.finale ? GB.C.FINALE_SPEED_SURGE : 0;
+    const vehicle = this.chaseTimer > 0 ? GB.C.WHEELBARROW_SPEED_SURGE : 0;
+    return GB.C.BASE_SPEED + Math.min(65, this.distance / 1000) + harder + finale + vehicle +
+      (this.player.boost > 0 ? 95 : 0);
   }
   /** One fixed step. Returns immediately for paused or completed states. */
   step(dt, controls) {
@@ -130,31 +153,60 @@ GB.Game = class BarnyardBreakout {
       return;
     this.elapsed += dt;
     this.time += dt;
+    const scale = this.slowMo > 0 ? .42 : 1;
+    const worldDt = dt * scale;
+    this.slowMo = Math.max(0, this.slowMo - dt);
+    this.screenFlash = Math.max(0, this.screenFlash - dt);
+    this.cameraZoom = GB.lerp(this.cameraZoom, 1, dt * 7);
     if (this.hitstop > 0) {
       this.hitstop -= dt;
+      this.player.jumpBuffer = controls.jump ? GB.C.JUMP_BUFFER : this.player.jumpBuffer;
+      this.player.duck = controls.duck && this.player.grounded;
+      if (controls.decoy)
+        GB.Entities.decoy(this);
       return;
     }
     const p = this.player, f = this.farmer;
-    this.distance += this.speed() * dt;
+    this.distance += this.speed() * worldDt;
     this.score += dt * 8;
-    this.cooldown = Math.max(0, this.cooldown - dt);
-    this.eventTime = Math.max(0, this.eventTime - dt);
-    this.banner = Math.max(0, this.banner - dt);
+    this.cooldown = Math.max(0, this.cooldown - worldDt);
+    this.eventTime = Math.max(0, this.eventTime - worldDt);
+    this.banner = Math.max(0, this.banner - worldDt);
+    this.bucketTimer = Math.max(0, this.bucketTimer - worldDt);
+    this.chaseTimer = Math.max(0, this.chaseTimer - worldDt);
+    this.vehicleBreakTimer = Math.max(0, this.vehicleBreakTimer - worldDt);
+    if (this.chaseTimer <= 0 && this.vehicle === 'wheelbarrow') {
+      this.vehicle = 'broken';
+      this.vehicleBreakTimer = GB.C.WHEELBARROW_BREAK_TIME;
+    }
+    if (this.vehicle === 'broken' && this.vehicleBreakTimer <= 0)
+      this.vehicle = '';
     this.shake = Math.max(0, this.shake - dt * 33);
-    GB.Physics.player(this, dt, controls);
+    GB.Physics.player(this, worldDt, controls);
     if (controls.decoy)
       GB.Entities.decoy(this);
-    f.stun = Math.max(0, f.stun - dt);
-    f.trip = Math.max(0, f.trip - dt);
-    f.gap = GB.clamp(f.gap + (f.stun > 0 ? 29 : -1.1) * dt, 0, 280);
-    f.lunge = GB.lerp(f.lunge, f.gap < 105 ? 1 : 0, dt * 5);
+    f.stun = Math.max(0, f.stun - worldDt);
+    f.trip = Math.max(0, f.trip - worldDt);
+    f.gap = GB.clamp(f.gap + (f.stun > 0 ? 29 : -1.1) * worldDt, 0, 280);
+    if (this.chaseTimer > 0)
+      f.gap = Math.max(f.gap, 255);
+    this.finale = this.distance > GB.C.FINISH - 1400;
+    if (this.finale && !this.finaleAnnounced) {
+      this.finaleAnnounced = true;
+      this.event = 'SUNRISE DASH. THE GATE IS YOURS.';
+      this.eventTime = 3;
+      GB.Particles.popup(this, 640, 300, 'VICTORY LAP!', '#ffe7a6', 30);
+    }
+    if (this.finale)
+      f.gap = Math.max(f.gap, 270);
+    f.lunge = GB.lerp(f.lunge, f.gap < 105 ? 1 : 0, worldDt * 5);
     if (f.gap < 40)
       this.finish(false);
     for (const d of this.decoys) {
-      d.x += d.vx * dt;
-      d.y += d.vy * dt;
-      d.vy += dt * 620;
-      d.life -= dt;
+      d.x += d.vx * worldDt;
+      d.y += d.vy * worldDt;
+      d.vy += worldDt * 620;
+      d.life -= worldDt;
       if (!d.impacted && d.x < GB.C.PLAYER_X - f.gap + 60) {
         d.impacted = true;
         d.life = .65;
@@ -175,45 +227,96 @@ GB.Game = class BarnyardBreakout {
       if (dx < -180 || dx > 1400)
         continue;
       const was = h.active;
-      h.active = (this.time + h.phase) % 3.8 < 2.8;
-      if (!was && h.active && (h.type === 'oven' || h.type === 'vent')) {
+      const rule = GB.Level.hazardRules[h.type];
+      if (rule?.cycle) {
+        const cycleAt = (this.time + h.phase) % rule.cycle.period;
+        if (rule.hitbox === 'door') {
+          const slamAt = rule.cycle.warmup + rule.cycle.warning;
+          const activeTime = rule.cycle.active * (this.harder ? .88 : 1);
+          h.stage = cycleAt < rule.cycle.warmup ? 'clear' : cycleAt < slamAt ? 'warning' :
+            cycleAt < slamAt + activeTime ? 'down' : 'retract';
+          h.active = h.stage === 'down';
+        }
+        else {
+          h.stage = cycleAt < rule.cycle.active * (this.harder ? .88 : 1) ? 'boiling' : 'calm';
+          h.active = h.stage === 'boiling';
+        }
+      }
+      else {
+        h.active = (this.time + h.phase) % 3.8 < (this.harder ? 3.0 : 2.8);
+      }
+      if (!was && h.active && (h.type === 'oven' || h.type === 'vent' || h.type === 'pot' || h.type === 'door')) {
         this.audio.sfx('oven');
         GB.Particles.burst(this, dx + GB.C.PLAYER_X, GB.C.GROUND - 120, 7, 'ember');
       }
-      if (h.active && (h.type === 'oven' || h.type === 'vent') && dx < 930 && this.rand() < dt * 10)
+      if (h.active && (h.type === 'oven' || h.type === 'vent' || h.type === 'pot') && dx < 930 &&
+        this.rand() < dt * 10)
         GB.Particles.burst(this, dx + GB.C.PLAYER_X, GB.C.GROUND - (h.type === 'oven' ? 180 : 70), 1, 'ember');
       if (!h.announced && dx < 680) {
         h.announced = true;
         if (h.type === 'knife' || h.type === 'swing')
           this.audio.sfx('knife');
       }
-      if (!h.passed && GB.Physics.collide(this, h)) {
+      if (!h.passed && dx < 200 && dx > -180)
+        h.near = Math.min(h.near, GB.Physics.proximity(this, h));
+      if (!h.passed && (h.type === 'knife' || h.type === 'swing') && p.duck && Math.abs(dx) < 80)
+        h.ducked = true;
+      if (!h.passed && this.chaseTimer <= 0 && GB.Physics.collide(this, h)) {
         if (p.invuln > 0)
           h.hit = true;
         GB.Physics.hit(this, h);
       }
       if (!h.passed && dx < -105) {
         h.passed = true;
-        if (!h.hit && p.invuln <= 0) {
+        if (!h.hit) {
           this.comboCount++;
           this.combo = 1 + Math.min(7, Math.floor(this.comboCount / 3));
           this.bestCombo = Math.max(this.bestCombo, this.combo);
           this.score += 125 * this.combo;
-          const close = p.y < GB.C.GROUND - 12 || p.duck;
-          GB.Particles.popup(this, 420, p.y - 145, (close ? 'CLOSE SHAVE!  ' :
-            'CLEAN ESCAPE!  ') + '+' + 125 * this.combo, GB.P.gold, 23);
+          GB.Particles.popup(this, 420, p.y - 145, 'CLEAN ESCAPE!  +' + 125 * this.combo, GB.P.gold, 23);
+          if (h.near <= GB.C.NEAR_MISS_DISTANCE) {
+            this.nearMisses++;
+            this.score += 70 * this.combo;
+            this.slowMo = Math.max(this.slowMo, GB.C.NEAR_MISS_SLOWMO);
+            this.cameraZoom = 1.035;
+            GB.Particles.popup(this, 430, p.y - 180, 'CLOSE SHAVE!  +70', '#ffe28a', 21);
+          }
+          if (h.ducked && (h.type === 'knife' || h.type === 'swing')) {
+            this.perfectSlides++;
+            this.score += 110 * this.combo;
+            this.slowMo = Math.max(this.slowMo, GB.C.NEAR_MISS_SLOWMO);
+            this.cameraZoom = 1.045;
+            GB.Particles.popup(this, 430, p.y - 215, 'PERFECT SLIDE!  +110', '#b9f0d0', 21);
+          }
         }
       }
     }
     for (const v of this.pickups) {
-      if (v.taken || Math.abs(v.x - this.distance) > 70)
+      if (v.taken)
         continue;
       const center = p.y - (p.duck ? 20 : 56);
-      if (Math.abs(v.x - this.distance) < 53 && Math.abs(v.y - center) < 74) {
+      if (p.magnet > 0 && (v.type === 'corn' || v.type === 'goldenCorn')) {
+        const pullX = this.distance - v.x, pullY = center - v.y;
+        const range = Math.hypot(pullX, pullY);
+        if (range < GB.C.MAGNET_RADIUS && range > 1) {
+          const drift = Math.min(GB.C.MAGNET_PULL_SPEED * dt, range);
+          v.x += pullX / range * drift;
+          v.y += pullY / range * drift;
+        }
+      }
+      const pickupDx = Math.abs(v.x - this.distance);
+      if (pickupDx > 70)
+        continue;
+      if (pickupDx < 53 && Math.abs(v.y - center) < 74) {
         v.taken = true;
-        if (v.type === 'corn') {
-          this.score += 50 * this.combo;
-          GB.Particles.popup(this, GB.C.PLAYER_X + 125, Math.min(355, p.y - 150), '+' + 50 * this.combo, GB.P.gold, 19);
+        if (v.type === 'corn' || v.type === 'goldenCorn') {
+          const multiplier = v.type === 'goldenCorn' ? GB.C.GOLDEN_CORN_BONUS : 1;
+          const reward = 50 * this.combo * multiplier;
+          this.score += reward;
+          GB.Particles.popup(this, GB.C.PLAYER_X + 125, Math.min(355, p.y - 150), '+' + reward,
+            v.type === 'goldenCorn' ? '#ffe27a' : GB.P.gold, v.type === 'goldenCorn' ? 25 : 19);
+          if (v.type === 'goldenCorn')
+            GB.Particles.burst(this, GB.C.PLAYER_X + 25, p.y - 55, 12, 'confetti');
           this.audio.sfx('corn');
         }
         if (v.type === 'shield') {
@@ -225,6 +328,11 @@ GB.Game = class BarnyardBreakout {
           p.boost = 4;
           this.audio.sfx('gobble');
           GB.Particles.popup(this, 360, p.y - 155, 'PIE-POWERED!', GB.P.gold, 27);
+        }
+        if (v.type === 'magnet') {
+          p.magnet = GB.C.MAGNET_DURATION;
+          this.audio.sfx('gobble');
+          GB.Particles.popup(this, 360, p.y - 155, 'CORN COMET!', '#a8e9e5', 27);
         }
       }
     }
@@ -279,6 +387,11 @@ GB.Game = class BarnyardBreakout {
     if (this.mode === 'caught' || this.mode === 'escaped') {
       this.time += dt;
       this.endTime += dt;
+      if (this.mode === 'escaped' && this.input.press('KeyH')) {
+        this.harderNext = true;
+        this.reset('play');
+        return;
+      }
       const restartKey = this.input.press('Space', 'Enter');
       const restartClick = this.input.click();
       if (this.endTime >= GB.C.END_RESTART_DELAY && (restartKey || restartClick))
@@ -318,6 +431,11 @@ GB.Game = class BarnyardBreakout {
     c.save();
     if (this.shake > 0 && !this.shot)
       c.translate((this.rand() - .5) * this.shake, (this.rand() - .5) * this.shake);
+    if (this.cameraZoom !== 1) {
+      c.translate(GB.C.PLAYER_X, GB.C.GROUND);
+      c.scale(this.cameraZoom, this.cameraZoom);
+      c.translate(-GB.C.PLAYER_X, -GB.C.GROUND);
+    }
     c.translate(0, -this.camY);
     A.background(c, this);
     GB.Particles.draw(c, this, true);
@@ -329,21 +447,24 @@ GB.Game = class BarnyardBreakout {
     }
     else {
       const fx = GB.C.PLAYER_X - this.farmer.gap;
-      A.farmer(c, fx, GB.C.GROUND, this.time, this.farmer.stun > 0, this.farmer.lunge, 1, this.farmer.trip);
-      if (this.farmer.stun > 0 && this.biome === 1 && this.banner > 0) {
-        A.box(c, fx + 40, 558, 36, 26, 5, '#8ea9a0', '#344c4e', 3);
-        A.line(c, [[fx + 44, 559], [fx + 50, 545], [fx + 67, 545], [fx + 73, 559]], '#d7cba4', 3);
-      }
+      if (this.vehicle === 'wheelbarrow' || this.vehicle === 'broken')
+        A.wheelbarrow(c, fx + 16, GB.C.GROUND, this.time, this.vehicle === 'broken');
+      A.farmer(c, fx, GB.C.GROUND, this.time, this.farmer.stun > 0, this.farmer.lunge, 1,
+        this.farmer.trip, this.vehicle === 'wheelbarrow');
+      if (this.bucketTimer > 0 && this.biome === 1)
+        A.bucket(c, fx + 72, GB.C.GROUND, this.time, this.farmer.trip > 0);
       for (const h of this.hazards) {
-        if (h.x - this.distance > -240 && h.x - this.distance < 1120)
+        if (this.chaseTimer <= 0 && h.x - this.distance > -240 && h.x - this.distance < 1120)
           A.hazard(c, h, this);
       }
       for (const v of this.pickups) {
         if (!v.taken && v.x - this.distance > -80 && v.x - this.distance < 1000)
           A.pickup(c, v, this);
       }
-      if (this.distance > GB.C.FINISH - 1400)
+      if (this.distance > GB.C.FINISH - 1400) {
         A.gate(c, GB.C.PLAYER_X + GB.C.FINISH - this.distance);
+        A.text(c, 'FREEDOM GATE', GB.C.PLAYER_X + GB.C.FINISH - this.distance, 205, 20, '#fff0c2', 'center', 4);
+      }
       for (const d of this.decoys) {
         c.save();
         c.translate(d.x, d.y);
@@ -358,9 +479,11 @@ GB.Game = class BarnyardBreakout {
         air: !this.player.grounded,
         duck: this.player.duck,
         shield: this.player.shield > 0,
+        magnet: this.player.magnet > 0,
         boost: this.player.boost > 0,
         invuln: this.player.invuln > 0,
         squash: this.player.squash,
+        stretch: this.player.stretch,
         glide: this.player.gliding
       });
       GB.Particles.draw(c, this);
@@ -381,6 +504,13 @@ GB.Game = class BarnyardBreakout {
       GB.UI.hud(c, this);
     if (this.mode === 'paused')
       GB.UI.pause(c, this);
+    if (this.screenFlash > 0) {
+      c.save();
+      c.globalAlpha = Math.min(.7, this.screenFlash / GB.C.FLASH_HIT * .7);
+      c.fillStyle = this.flashColor;
+      c.fillRect(0, 0, GB.C.W, GB.C.H);
+      c.restore();
+    }
   }
   /** Pilot the fixed-seed course, then freeze a composed showcase for each requested screenshot. */
   stageShot(name) {

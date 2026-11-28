@@ -21,7 +21,7 @@ export function loadGame(context) {
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const { game, world, events, canvasEvents } = loadGame();
-    const report = { type: 'Rules simulation, not browser QA', shots: [], runs: [] };
+    const report = { type: 'Rules simulation, not browser QA', shots: [], runs: [], lagRuns: [] };
     for (const shot of ['title', 'play1', 'play2', 'end']) {
         const r = game.stageShot(shot);
         report.shots.push({ shot, ...r });
@@ -41,9 +41,21 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         report.runs.push(result);
         console.log(result);
     }
+    for (const seed of [271128, 1, 42, 123, 2026]) {
+        game.seed = seed;
+        game.reset('play');
+        let n = 0;
+        while (game.mode === 'play' && n++ < 30000)
+            game.step(world.GB.C.FIXED, game.pilot(null, 80));
+        const result = { seed, mode: game.mode, seconds: game.elapsed, lives: game.lives, distance: game.distance };
+        report.lagRuns.push(result);
+        console.log('lag-80px', result);
+    }
     fs.writeFileSync(new URL('../simulation-report.json', import.meta.url), JSON.stringify(report, null, 2) + '\n');
     assert.ok(report.runs.every(r => r.mode === 'escaped'), 'Pilot must finish every tested seed');
     assert.ok(report.runs.every(r => r.seconds >= 120 && r.seconds <= 180), 'Run should take 2–3 minutes');
+    assert.ok(report.lagRuns.every(r => r.mode === 'escaped'), 'Lag-80px pilot must finish every tested seed');
+    assert.ok(report.lagRuns.every(r => r.seconds >= 120 && r.seconds <= 180), 'Lagged run should take 2–3 minutes');
     assert.equal(report.shots[3].mode, 'escaped');
     game.reset('play');
     let n = 0;

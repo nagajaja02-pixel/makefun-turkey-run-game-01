@@ -94,7 +94,11 @@ GB.Art = {
     halo.addColorStop(1, '#ffe5a700');
     c.fillStyle = halo;
     c.fillRect(0, 0, 1280, 580);
+    const finaleGlow = s.finale ? 1.22 : 1;
+    c.save();
+    c.filter = `brightness(${finaleGlow}) saturate(${finaleGlow})`;
     this.ellipse(c, sunX, 250, 73, 73, ['#d9eece', '#ffe5a2', '#edb4ac'][b]);
+    c.restore();
     c.save();
     c.globalAlpha = b === 1 ? .15 : .055;
     c.fillStyle = '#fff2ce';
@@ -448,7 +452,18 @@ GB.Art.turkey = function (c, x, y, k = 1, pose = {}) {
     A.ellipse(c, 0, -52, 74, 78, '#9ce4b91b', 0, '#b9f3cd', 3);
     c.restore();
   }
-  c.scale(duck ? 1.18 : 1 + (pose.squash || 0) * .7, duck ? .55 : 1 + (air ? -.04 : step * .035) - (pose.squash || 0));
+  if (pose.magnet) {
+    c.save();
+    c.shadowBlur = 17;
+    c.shadowColor = '#83e5df';
+    A.ellipse(c, 0, -53, 66, 72, '#8de0da12', 0, '#9ce8ddaa', 2.5);
+    c.restore();
+  }
+  const stretch = pose.stretch || 0;
+  const squash = pose.squash || 0;
+  const width = duck ? 1.18 + squash * .12 : (1 + squash * .7) * (1 - stretch * .2);
+  const height = duck ? .55 - squash * .08 : (1 + (air ? -.04 : step * .035) - squash) * (1 + stretch);
+  c.scale(width, height);
   // Alternating russet and gold tail feathers with cream tips.
   for (let i = 0; i < 7; i++) {
     c.save();
@@ -494,14 +509,14 @@ GB.Art.turkey = function (c, x, y, k = 1, pose = {}) {
   c.restore();
 };
 /** Animate Bramble's readable chase, reach, stumble and dizzy poses with a swinging net. */
-GB.Art.farmer = function (c, x, y, t, stunned = false, lunge = 0, k = 1, trip = 0) {
+GB.Art.farmer = function (c, x, y, t, stunned = false, lunge = 0, k = 1, trip = 0, riding = false) {
   const A = this, stumble = trip > 0, reach = stunned || stumble ? 0 : lunge;
   const stride = Math.sin(t * 14), wobble = Math.sin(t * 7);
   c.save();
   c.translate(x, y);
   c.scale(k, k);
   A.ellipse(c, 0, 5, 44, 9, '#102a3260');
-  c.rotate(stunned ? wobble * .1 - .08 : stumble ? .42 + wobble * .15 : .13 + reach * .24);
+  c.rotate(stunned ? wobble * .1 - .08 : stumble ? .42 + wobble * .15 : riding ? -.16 : .13 + reach * .24);
   A.line(c, [[-15, -42], [-30 + stride * 18 - reach * 22, -19], [-16 + stride * 23 - reach * 30, -3]],
     '#263c48', 16);
   A.line(c, [[16, -42], [29 - stride * 18, -22], [45 - stride * 20, -3]], '#263c48', 16);
@@ -583,6 +598,41 @@ GB.Art.farmer = function (c, x, y, t, stunned = false, lunge = 0, k = 1, trip = 
   }
   c.restore();
 };
+/** Draw a brightly readable bucket obstacle for the first checkpoint stumble. */
+GB.Art.bucket = function (c, x, y, t, tipped = false) {
+  const A = this, wobble = tipped ? Math.sin(t * 18) * .08 : 0;
+  c.save();
+  c.translate(x, y);
+  c.rotate(tipped ? -.42 + wobble : wobble);
+  A.ellipse(c, 0, 0, 43, 11, '#102a3250');
+  A.path(c, [[-34, -6], [-27, -52], [27, -52], [35, -6]], '#6f95a0', '#263f47', 4);
+  A.ellipse(c, 0, -51, 28, 8, '#b8d0c2', 0, '#263f47', 4);
+  A.ellipse(c, 0, -52, 19, 4, '#32494e');
+  A.line(c, [[-28, -46], [-41, -76], [0, -92], [41, -76], [28, -46]], '#d5bd77', 5);
+  A.line(c, [[-23, -37], [23, -37]], '#b9d0c4', 3);
+  A.text(c, 'TRIP!', 0, 26, 15, '#ffe29a', 'center', 3);
+  c.restore();
+};
+/** Draw the rattling wheelbarrow used during the second checkpoint chase. */
+GB.Art.wheelbarrow = function (c, x, y, t, broken = false) {
+  const A = this, rattle = broken ? Math.sin(t * 25) * .18 : Math.sin(t * 12) * .045;
+  c.save();
+  c.translate(x, y);
+  c.rotate(rattle);
+  A.ellipse(c, -44, 3, 25, 11, '#102a3250');
+  A.path(c, [[-56, -58], [55, -48], [37, -7], [-38, -4]], broken ? '#7e5140' : '#a3653e', '#302d2c', 5);
+  A.line(c, [[-44, -7], [-76, 18]], '#b88951', 8);
+  A.line(c, [[34, -9], [79, 17]], '#b88951', 8);
+  A.ellipse(c, -57, 4, 18, 18, '#3a3432', 0, '#c29a58', 4);
+  A.line(c, [[-67, 4], [-47, 4]], '#eed082', 2);
+  A.line(c, [[-57, -6], [-57, 14]], '#eed082', 2);
+  A.line(c, [[-14, -45], [21, -13]], '#d7a962', 4);
+  if (broken) {
+    A.line(c, [[-2, -67], [28, -86]], '#e6c57e', 5);
+    A.text(c, 'RATTLE!', 22, -94, 14, '#ffce79', 'center', 3);
+  }
+  c.restore();
+};
 /** Render the real hazard's telegraph and active shape. */
 GB.Art.hazard = function (c, h, s) {
   const x = h.x - s.distance + GB.C.PLAYER_X, y = GB.C.GROUND, t = s.time, A = this;
@@ -632,15 +682,109 @@ GB.Art.hazard = function (c, h, s) {
       A.line(c, [[x + 70, y], [x + 70, y - 43]], '#eac58c', 6);
       A.text(c, 'GAP', x, y + 49, 18, '#d39c61', 'center');
       break;
+    case 'scarecrow':
+      c.save();
+      c.translate(x, y);
+      c.rotate(-.16);
+      A.line(c, [[4, -176], [-5, 0]], '#654d35', 11);
+      A.path(c, [[-36, -111], [-16, -129], [19, -122], [39, -99], [27, -38], [-26, -37]],
+        '#a45938', '#513f32', 4);
+      A.path(c, [[-30, -105], [-4, -118], [8, -63], [-23, -54]], '#63817a', '#3c4e48', 3);
+      A.path(c, [[6, -119], [25, -112], [22, -67], [2, -63]], '#cf9a4d', '#604732', 3);
+      for (let i = 0; i < 4; i++)
+        A.line(c, [[-20 + i * 12, -101], [-14 + i * 12, -91]], '#f0d295', 2);
+      A.line(c, [[-38, -112], [-69, -157], [-102, -164]], '#8c683e', 9);
+      A.line(c, [[-101, -164], [-117, -178]], '#b6864f', 6);
+      A.line(c, [[-36, -110], [13, -150], [49, -157]], '#8c683e', 9);
+      A.line(c, [[49, -157], [65, -173]], '#b6864f', 6);
+      A.ellipse(c, -6, -139, 26, 18, '#e7c386', -.12, '#76573a', 3);
+      A.path(c, [[-49, -150], [-29, -181], [18, -179], [37, -149]], '#6b563c', '#493f34', 4);
+      A.line(c, [[-43, -150], [32, -147]], '#d2ac6c', 6);
+      A.ellipse(c, 3, -136, 3, 4, '#342e2b');
+      A.line(c, [[-21, -38], [-30, -3]], '#554533', 8);
+      A.line(c, [[18, -38], [27, -3]], '#554533', 8);
+      c.restore();
+      break;
+    case 'cart': {
+      const roll = s.distance * .035 + h.phase;
+      const bounce = Math.sin(s.time * 8 + h.phase) * 3;
+      A.box(c, x - 63, y - 79 + bounce, 126, 36, 5, '#755039', '#342f2b', 4);
+      A.line(c, [[x - 59, y - 72 + bounce], [x - 46, y - 50 + bounce],
+        [x + 45, y - 50 + bounce], [x + 59, y - 72 + bounce]], '#bf8b50', 6);
+      for (let i = 0; i < 3; i++)
+        A.pumpkin(c, x - 31 + i * 31, y - 99 + bounce + Math.sin(s.time * 7 + i) * 3, 24);
+      for (const wheelX of [x - 43, x + 43]) {
+        A.ellipse(c, wheelX, y - 28, 19, 19, '#49392f', 0, '#bc8a4d', 4);
+        c.save();
+        c.translate(wheelX, y - 28);
+        c.rotate(roll);
+        A.line(c, [[-14, 0], [14, 0]], '#e4bd78', 3);
+        A.line(c, [[0, -14], [0, 14]], '#e4bd78', 3);
+        A.line(c, [[-10, -10], [10, 10]], '#e4bd78', 2);
+        A.line(c, [[10, -10], [-10, 10]], '#e4bd78', 2);
+        c.restore();
+      }
+      break;
+    }
+    case 'pot': {
+      const boil = h.active ? Math.sin(t * 18 + h.phase) : 0;
+      A.ellipse(c, x, y - 34, 49, 10, '#c19a61', 0, '#514136', 3);
+      A.box(c, x - 45, y - 88, 90, 57, 11, '#45474a', '#262f32', 5);
+      A.ellipse(c, x, y - 86, 44, 10, h.active ? '#f49b54' : '#807063', 0, '#292e31', 3);
+      A.line(c, [[x - 50, y - 75], [x - 66, y - 87], [x - 69, y - 66],
+        [x - 48, y - 58]], '#393d3e', 7);
+      A.line(c, [[x + 50, y - 75], [x + 66, y - 87], [x + 69, y - 66],
+        [x + 48, y - 58]], '#393d3e', 7);
+      A.line(c, [[x - 25, y - 29], [x - 31, y - 1]], '#343638', 8);
+      A.line(c, [[x + 25, y - 29], [x + 31, y - 1]], '#343638', 8);
+      A.ellipse(c, x, y - 95, 51, 8, '#77716b', 0, '#292e31', 4);
+      A.ellipse(c, x, y - 102, 15, 5, '#a3a09a', 0, '#393b3b', 2);
+      for (let i = 0; i < 3; i++) {
+        const rise = (t * 48 + i * 31 + h.phase * 10) % 74;
+        const wobble = Math.sin(t * 11 + i * 2) * 5;
+        if (h.active)
+          A.ellipse(c, x - 24 + i * 24 + wobble, y - 102 - rise - boil * 3, 8 + i % 2 * 3,
+            12 + i % 2 * 3, '#f3e9d788');
+      }
+      if (!h.active)
+        A.text(c, 'CALM', x, y - 112, 13, '#d4c8aa', 'center', 3);
+      break;
+    }
+    case 'door': {
+      const warning = h.stage === 'warning', down = h.stage === 'down';
+      const angle = down ? .04 : warning ? -.95 + Math.sin(t * 24) * .06 : -1.43;
+      A.box(c, x - 79, y - 173, 158, 175, 9, '#342f33', '#bd9870', 6);
+      A.box(c, x - 60, y - 151, 120, 142, 6, '#201f25', '#6c5b53', 4);
+      A.ellipse(c, x - 66, y - 8, 13, 13, '#d8ae6d', 0, '#493d36', 3);
+      A.ellipse(c, x + 66, y - 8, 13, 13, '#d8ae6d', 0, '#493d36', 3);
+      c.save();
+      c.translate(x - 68, y - 9);
+      c.rotate(angle);
+      A.box(c, 0, -13, 142, 25, 5, down ? '#a54737' : '#9a8064', '#302e30', 4);
+      A.box(c, 42, -9, 41, 17, 3, down ? '#edbd68' : '#d0b27f', '#483d34', 3);
+      A.line(c, [[11, -9], [11, 8]], '#d5b98d', 2);
+      c.restore();
+      if (warning) {
+        A.text(c, 'SLAM!', x, y - 191, 23, '#ff9977', 'center', 4);
+        A.line(c, [[x - 36, y - 183], [x - 53, y - 199]], '#ffd274', 4);
+        A.line(c, [[x + 35, y - 183], [x + 52, y - 199]], '#ffd274', 4);
+      }
+      else if (down)
+        A.text(c, 'JUMP!', x, y - 123, 18, '#ffcf72', 'center', 4);
+      else
+        A.text(c, 'OPEN', x, y - 188, 14, '#c8b99f', 'center', 3);
+      break;
+    }
   }
-  if (x > 580 && x < 1230) {
+  if (x > 430 && x < 1230) {
     const label = {
       pumpkin: 'JUMP',
       knife: 'SLIDE',
       swing: 'SLIDE',
       oven: 'JUMP',
       vent: 'JUMP',
-      gap: 'JUMP'
+      gap: 'JUMP',
+      ...Object.fromEntries(Object.entries(GB.Level.hazardRules).map(([type, rule]) => [type, rule.telegraph]))
     }[h.type];
     const overlapsDecoyCard = x + HAZARD_PROMPT_HALF_WIDTH > HUD_DECOY_CARD_LEFT - HAZARD_PROMPT_CARD_GAP;
     const labelX = overlapsDecoyCard ? HUD_DECOY_CARD_LEFT - HAZARD_PROMPT_HALF_WIDTH - HAZARD_PROMPT_CARD_GAP : x;
@@ -650,13 +794,40 @@ GB.Art.hazard = function (c, h, s) {
 };
 GB.Art.pickup = function (c, p, s) {
   const x = p.x - s.distance + GB.C.PLAYER_X, y = p.y + Math.sin(s.time * 4 + p.x) * 4;
-  const glow = c.createRadialGradient(x, y, 1, x, y, 36);
-  glow.addColorStop(0, p.type === 'corn' ? '#ffdf7950' : '#ade4b750');
-  glow.addColorStop(1, '#ffdf7900');
+  const golden = p.type === 'goldenCorn', magnetic = p.type === 'magnet';
+  const glow = c.createRadialGradient(x, y, 1, x, y, golden ? 48 : 38);
+  glow.addColorStop(0, golden ? '#ffe177bb' : magnetic ? '#91ecea77' : p.type === 'corn' ? '#ffdf7950' :
+    '#ade4b750');
+  glow.addColorStop(1, golden ? '#ffe17700' : magnetic ? '#91ecea00' : '#ffdf7900');
   c.fillStyle = glow;
-  c.fillRect(x - 36, y - 36, 72, 72);
+  c.fillRect(x - 48, y - 48, 96, 96);
   if (p.type === 'corn')
     this.corn(c, x, y, .7);
+  if (golden) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(-.45);
+    this.ellipse(c, 0, 0, 14, 26, '#ffd34d', 0, '#fff1a1', 3);
+    for (let i = -2; i <= 2; i++)
+      this.line(c, [[i * 4, -17], [i * 4, 17]], '#fff0a8', 1.5);
+    this.path(c, [[-9, 16], [-21, 30], [-4, 24], [2, 15]], '#69a66b', '#3e704b', 2);
+    c.restore();
+    for (let i = 0; i < 3; i++) {
+      const angle = s.time * 2 + i * Math.PI * 2 / 3;
+      this.text(c, '✦', x + Math.cos(angle) * 30, y + Math.sin(angle) * 28, 15, '#fff2a6', 'center', 2);
+    }
+  }
+  if (magnetic) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(Math.sin(s.time * 3 + p.x) * .12);
+    this.line(c, [[-19, -14], [-19, 8], [-10, 18], [10, 18], [19, 8], [19, -14]], '#d7f3ee', 9);
+    this.line(c, [[-19, -14], [-19, -3]], '#e45f54', 10);
+    this.line(c, [[19, -14], [19, -3]], '#518bd3', 10);
+    this.box(c, -26, -21, 14, 12, 3, '#f3d4a2', '#4d5760', 2);
+    this.box(c, 12, -21, 14, 12, 3, '#f3d4a2', '#4d5760', 2);
+    c.restore();
+  }
   if (p.type === 'shield') {
     this.pumpkin(c, x, y, 22);
     this.ellipse(c, x, y, 31, 31, '#b9ffbf10', 0, '#b9e6ae', 2);

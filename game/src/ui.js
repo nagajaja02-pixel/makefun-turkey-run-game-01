@@ -232,6 +232,12 @@ GB.UI = {
       12, '#f1d8ae');
     A.box(c, 65, 548, 416, 63, 12, P.gold, '#fff0bb', 2);
     A.text(c, 'R / SPACE / CLICK  ·  RUN AGAIN', 273, 588, 19, P.ink, 'center');
+    if (win) {
+      A.box(c, 502, 548, 350, 63, 12, '#173942', '#f5d493', 2);
+      A.text(c, 'H  ·  RUN AGAIN - HARDER', 677, 588, 18, P.cream, 'center');
+    }
+    A.text(c, 'CLOSE SHAVES  ' + s.nearMisses + '   ·   PERFECT SLIDES  ' + s.perfectSlides, 67, 674,
+      13, '#f2d8ab');
     A.text(c, 'A fresh run. The same terrible dinner plans.', 68, 643, 15, '#e1dec1');
   }
 };
