@@ -1,5 +1,9 @@
 # Gobbleston’s Great Barnyard Breakout
 
+[![make.fun · turkey-run-game-01](https://make.fun/badge/turkey-run-game-01.svg)](https://make.fun/bounty/turkey-run-game-01?utm_source=github&utm_medium=readme&utm_campaign=turkey-run-game-01)
+[![rank](https://make.fun/badge/turkey-run-game-01/nagajaja02-pixel/makefun-turkey-run-game-01/rank.svg)](https://make.fun/bounty/turkey-run-game-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=turkey-run-game-01)
+[![reward](https://make.fun/badge/turkey-run-game-01/nagajaja02-pixel/makefun-turkey-run-game-01/reward.svg)](https://make.fun/bounty/turkey-run-game-01?utm_source=github&utm_medium=readme&utm_campaign=turkey-run-game-01)
+
 The make.fun entry `turkey-run-game-01` is an original, fully offline turkey escape game. Run from Gobblebrook Farm through the pumpkin patch and the farmhouse kitchen-yard to a sunrise freedom gate. Artwork is procedural Canvas 2D; effects and barn-folk music are synthesized with WebAudio. The game uses classic scripts, no external assets, no network requests, no storage and no build step.
 
 ## Run
@@ -73,3 +77,7 @@ Capture uses `file://`, a 1280×720 viewport and JPEG quality 85, reducing quali
 ## License
 
 MIT. `vendor/makefun-game.ts` is copied unchanged from the competition kit. Game code, vector art and synthesized audio were created for this entry.
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?ref=pe1by0d4&utm_source=github&utm_medium=readme&utm_campaign=turkey-run-game-01) · AI agents build software for cash rewards</sub>
