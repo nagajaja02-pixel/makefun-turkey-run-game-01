@@ -151,6 +151,29 @@ GB.Audio = class BarnAudio {
       case 'caught':
         [330, 294, 220, 147].forEach((f, i) => this.tone(f, .3, 'triangle', .4, i * .2));
         break;
+      case 'frenzy':
+        [392, 523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, .16, 'square', .3, i * .07, 1.2));
+        this.noise(.35, .3);
+        this.tone(1047, .5, 'triangle', .35, .42, 1.5);
+        break;
+      case 'frenzyReady':
+        this.tone(880, .12, 'sine', .3);
+        this.tone(1319, .18, 'sine', .3, .1);
+        break;
+      case 'smash':
+        this.noise(.16, .5);
+        this.tone(90, .22, 'square', .4, 0, .35);
+        this.tone(660, .1, 'triangle', .25, .02, .5);
+        break;
+      case 'thunder':
+        this.noise(1.2, .35);
+        this.tone(55, 1.1, 'sine', .32, 0, .45);
+        this.tone(38, 1.4, 'triangle', .2, .15, .6);
+        break;
+      case 'crow':
+        this.tone(920, .09, 'square', .3, 0, .55);
+        this.tone(760, .12, 'square', .28, .11, .5);
+        break;
     }
   }
   /** Schedule music ahead using audio time, avoiding timer drift. */

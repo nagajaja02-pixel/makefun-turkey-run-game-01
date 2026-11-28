@@ -70,6 +70,20 @@ GB.Physics = {
   /** Resolve shared collision geometry, retaining the blade's wider near-miss padding. */
   hazardBox(s, h, near = false) {
     const dimensions = GB.Hitboxes;
+    // A diving crow is a flying hazard: its box follows its live height (cy),
+    // so a slide passes underneath while a standing turkey is struck.
+    if (h.type === 'crow') {
+      const shape = dimensions.shapes.crow;
+      const playerWidth = s.player.duck ? dimensions.SLIDE_HALF_WIDTH : dimensions.STAND_HALF_WIDTH;
+      return {
+        width: playerWidth + shape.width,
+        low: h.cy - shape.height / 2,
+        high: h.cy + shape.height / 2,
+        top: s.player.y - (s.player.duck ? dimensions.SLIDE_HEIGHT : dimensions.STAND_HEIGHT),
+        enabled: h.state !== 'perch' && h.state !== 'gone',
+        blade: false
+      };
+    }
     const blade = h.type === 'knife' || h.type === 'swing';
     const shape = dimensions.shapes[blade ? 'blade' : h.type] ||
       dimensions.shapes[GB.Level.hazardRules[h.type]?.hitbox] || dimensions.shapes.fallback;
@@ -87,8 +101,11 @@ GB.Physics = {
   /** Hazard boxes are intentionally smaller than their illustrated silhouettes. */
   collide(s, h) {
     const box = this.hazardBox(s, h);
+    // The top check matters for flying hazards: a ducking turkey passes under
+    // a diving crow, whose box bottom sits above the ducked hitbox top. For
+    // ground hazards box.high is the ground, so the check is always true there.
     return box.enabled && Math.abs(h.x - s.distance) < box.width && s.player.y > box.low &&
-      (!box.blade || box.top < box.high);
+      box.top < box.high;
   },
   /** Measure the remaining gap between the player silhouette and a hazard hitbox. */
   proximity(s, h) {
@@ -101,6 +118,7 @@ GB.Physics = {
     if (s.player.invuln > 0 || h.hit)
       return;
     h.hit = true;
+    s.addFrenzy(GB.C.FRENZY_HIT);
     s.combo = 1;
     s.comboCount = 0;
     s.shake = GB.C.FLASH_HIT * GB.Motion.HIT_SHAKE_FACTOR;

@@ -7,7 +7,8 @@ GB.Input = class Input {
     this.edges = new Set();
     this.pointer = false;
     this.audio = audio;
-    const handled = ['Space', 'ArrowUp', 'ArrowDown', 'KeyX', 'KeyP', 'Escape', 'KeyR', 'KeyM', 'KeyH', 'Enter'];
+    const handled = ['Space', 'ArrowUp', 'ArrowDown', 'KeyX', 'KeyC', 'ShiftLeft', 'ShiftRight', 'KeyP', 'Escape',
+      'KeyR', 'KeyM', 'KeyH', 'Enter'];
     window.addEventListener('keydown', e => {
       if (!handled.includes(e.code))
         return;

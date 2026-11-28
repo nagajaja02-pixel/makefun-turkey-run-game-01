@@ -19,12 +19,13 @@ assert.equal(Object.keys(Level.BIOMES).length, 3, 'content line counts 3 biomes'
 const hazardTypes = new Set([
   ...Object.values(Level.OBSTACLE_PHRASES).flat(), ...Object.keys(Level.hazardRules)
 ]);
-assert.equal(hazardTypes.size, 10, 'content line counts 10 hazards');
+assert.equal(hazardTypes.size, 11, 'content line counts 11 hazards');
 assert.equal(Level.MISSIONS.length, 12, 'content line counts 12 missions');
 assert.equal(Object.keys(Level.FARMER_MOOD_LINES).length, 3, 'content line counts 3 farmer moods');
 const sfxNames = ['jump', 'flap', 'corn', 'knife', 'oven', 'gobble', 'hit', 'decoy', 'scarecrow',
-  'cart', 'pot', 'door', 'magnet', 'goldenCorn', 'bucket', 'wheelbarrow', 'finale', 'win', 'caught'];
-assert.equal(sfxNames.length, 19, 'content line counts 19 sounds');
+  'cart', 'pot', 'door', 'magnet', 'goldenCorn', 'bucket', 'wheelbarrow', 'finale', 'win', 'caught',
+  'frenzy', 'frenzyReady', 'smash', 'thunder', 'crow'];
+assert.equal(sfxNames.length, 24, 'content line counts 24 sounds');
 game.audio.ctx = {};
 const calls = [];
 game.audio.tone = (...args) => calls.push(['tone', ...args]);
@@ -34,7 +35,7 @@ for (const name of sfxNames) {
   game.audio.sfx(name);
   assert.ok(calls.length > 0, `sfx ${name} must synthesize something`);
 }
-console.log('content: 3 biomes, 10 hazards, 3 power-ups, 12 missions, 3 moods, 19 sounds');
+console.log('content: 3 biomes, 11 hazards, 3 power-ups, 12 missions, 3 moods, 24 sounds');
 
 // --- 2. Mission selection is deterministic per seed, three distinct missions. ---
 const pick = seed => Level.selectMissions(seed).map(m => m.id);

@@ -10,23 +10,23 @@
     {
       "shot": "play1",
       "mode": "play",
-      "distance": 26000.811253617096,
+      "distance": 26000.396305111262,
       "lives": 5,
-      "time": 64.7499999999976
+      "time": 62.34166666666377
     },
     {
       "shot": "play2",
       "mode": "play",
-      "distance": 45340.0889648512,
+      "distance": 45338.64746073564,
       "lives": 5,
-      "time": 108.48333333336574
+      "time": 103.70833333336194
     },
     {
       "shot": "end",
       "mode": "escaped",
-      "distance": 60001.5890074995,
+      "distance": 60001.9015873073,
       "lives": 5,
-      "time": 141.44166666670236
+      "time": 134.5333333333753
     }
   ],
   "controls": {
@@ -47,10 +47,10 @@
   },
   "run": {
     "mode": "escaped",
-    "seconds": 141.44166666670236,
+    "seconds": 134.5333333333753,
     "lives": 5,
-    "score": 116296.53333332378,
-    "distance": 60001.5890074995,
+    "score": 98535.59999999074,
+    "distance": 60001.9015873073,
     "checkpoints": [
       {
         "biome": 1,
@@ -61,7 +61,7 @@
         "lives": 5
       }
     ],
-    "steps": 16973
+    "steps": 16144
   },
   "caught": {
     "mode": "caught",

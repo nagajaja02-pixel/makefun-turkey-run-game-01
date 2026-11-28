@@ -56,6 +56,21 @@ GB.UI = {
       c.lineTo(x + r * .6, y - r * .8);
       c.stroke();
     }
+    else if (key === 'frenzy') {
+      // A five-point star for Gobble Frenzy.
+      c.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const angle = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? r * .45 : r;
+        const px = x + Math.cos(angle) * rad, py = y + Math.sin(angle) * rad;
+        if (i === 0)
+          c.moveTo(px, py);
+        else
+          c.lineTo(px, py);
+      }
+      c.closePath();
+      c.fillStyle = color;
+      c.fill();
+    }
     else {
       c.beginPath();
       c.ellipse(x, y, r * .6, r, 0, 0, Math.PI * 2);
@@ -80,6 +95,8 @@ GB.UI = {
       powers.push({ key: 'magnet', label: 'MAGNET', t: s.player.magnet, max: GB.C.MAGNET_DURATION, color: GB.P.gold });
     if (s.player.boost > 0)
       powers.push({ key: 'pie', label: 'PIE', t: s.player.boost, max: GB.C.PIE_DURATION, color: GB.P.orange });
+    if (s.frenzyTime > 0)
+      powers.push({ key: 'frenzy', label: 'FRENZY', t: s.frenzyTime, max: GB.C.FRENZY_DURATION, color: '#ff8ad8' });
     return powers;
   },
   /** A row of chips under the score card, each with a timer ring; hidden when none is active. */
@@ -127,6 +144,29 @@ GB.UI = {
       '#102b34ec', color + '88', 1);
     GB.Art.text(c, 'MOOD: ' + mood, L.MOOD_PILL_X + 12, L.MOOD_PILL_Y + 20, 12, color);
   },
+  /** Gobble Frenzy meter: bottom-centre rainbow bar, filled by clean play. */
+  frenzyMeter(c, s) {
+    const L = GB.Layout;
+    const full = s.frenzy >= GB.C.FRENZY_MAX;
+    const active = s.frenzyTime > 0;
+    const frac = active ? s.frenzyTime / GB.C.FRENZY_DURATION : s.frenzy / GB.C.FRENZY_MAX;
+    GB.Art.box(c, L.FRENZY_METER_X, L.FRENZY_METER_Y, L.FRENZY_METER_W, L.FRENZY_METER_H, 12,
+      '#102b34ee', full || active ? '#ff8ad888' : '#e7bc7755', 1);
+    if (frac > 0) {
+      const w = Math.max(8, (L.FRENZY_METER_W - 8) * GB.clamp(frac, 0, 1));
+      const bar = c.createLinearGradient(L.FRENZY_METER_X, 0, L.FRENZY_METER_X + L.FRENZY_METER_W, 0);
+      bar.addColorStop(0, '#ff5f6d');
+      bar.addColorStop(.2, '#ffc371');
+      bar.addColorStop(.4, '#f9f871');
+      bar.addColorStop(.6, '#7CFC98');
+      bar.addColorStop(.8, '#6a8dff');
+      bar.addColorStop(1, '#c86bfa');
+      GB.Art.box(c, L.FRENZY_METER_X + 4, L.FRENZY_METER_Y + 4, w, L.FRENZY_METER_H - 8, 8, bar);
+    }
+    GB.Art.text(c, active ? 'GOBBLE FRENZY!  x2' : full ? 'PRESS C!  FRENZY READY' : 'GOBBLE FRENZY',
+      L.FRENZY_METER_X + L.FRENZY_METER_W / 2, L.FRENZY_METER_Y + 17, 13,
+      active || full ? '#fff0c4' : '#ffe0a0', 'center', 4);
+  },
   /** Main menu: a live chase vignette with a typographic storybook cover. */
   title(c, s) {
     const A = GB.Art, P = GB.P, t = s.time;
@@ -158,13 +198,16 @@ GB.UI = {
     A.text(c, 'slide', 334, 650, 15, '#efdfba');
     this.key(c, 'X', 410, 629, 34);
     A.text(c, 'corn decoy', 455, 650, 15, '#efdfba');
+    this.key(c, 'C', 570, 629, 34);
+    A.text(c, 'frenzy', 615, 650, 15, '#efdfba');
     // The hero is a large animated version of the same player renderer.
     c.save();
     c.translate(1000, 560 + Math.sin(t * 4) * 3);
     c.rotate(-.06);
     A.turkey(c, 0, 0, 1.9, {
       time: t,
-      air: true
+      air: true,
+      hat: this.hatFor(s.bestMedal)
     });
     c.restore();
     c.save();
@@ -180,8 +223,8 @@ GB.UI = {
     A.text(c, 'dinner plans.”', 1051, 179, 21, '#fff0c7', 'center', 4);
     A.line(c, [[1000, 191], [981, 233]], '#ffdd9d', 2);
     A.box(c, 809, 614, 387, 50, 9, '#163139e8', '#ddbb7955', 1);
-    this.label(c, '3 BIOMES · 10 HAZARDS · 3 POWER-UPS', 832, 635, '#ffdb8c', 12);
-    A.text(c, '12 MISSIONS · 3 FARMER MOODS · 19 SOUNDS', 832, 653, 12, '#eddec1');
+    this.label(c, '3 BIOMES · 11 HAZARDS · 3 POWER-UPS', 832, 635, '#ffdb8c', 12);
+    A.text(c, '12 MISSIONS · 3 FARMER MOODS · 24 SOUNDS', 832, 653, 12, '#eddec1');
     // Power-up icons with captions, so the judge sees the systems at a glance.
     const icons = [
       { key: 'shield', label: 'SHIELD', color: '#7fe3f0' },
@@ -230,6 +273,7 @@ GB.UI = {
     const powers = this.activePowers(s);
     this.powerRow(c, powers);
     this.missionCard(c, s);
+    this.frenzyMeter(c, s);
     // The biome banner drops below the power-up row while one is showing.
     const shift = powers.length ? GB.Layout.POWER_SHIFT : 0;
     this.label(c, '0' + (s.biome + 1) + ' / ' + GB.Level.BIOMES[s.biome].name, 30, 151 + shift, '#fff0c9', 16);
@@ -254,8 +298,8 @@ GB.UI = {
       A.text(c, '×' + s.combo, 1228, GB.Layout.COMBO_Y, 44, P.gold, 'right', 4);
       A.text(c, 'GOBBLE COMBO', 1226, GB.Layout.COMBO_LABEL_Y, 11, P.cream, 'right', 3);
     }
-    A.text(c, 'SPACE  JUMP / FLAP     ↓  SLIDE     X  DECOY     P  PAUSE     M  MUTE', 650, 693, 14, '#fff0c4',
-      'center', 5);
+    A.text(c, 'SPACE  JUMP / FLAP     ↓  SLIDE     X  DECOY     C  FRENZY     P  PAUSE     M  MUTE', 650, 693,
+      14, '#fff0c4', 'center', 5);
     if (s.eventTime > 0) {
       A.box(c, 372, 203, 536, 48, 24, '#162f39e6', '#f7d894', 2);
       A.text(c, s.event, 640, 234, 19, P.gold, 'center');
@@ -280,12 +324,13 @@ GB.UI = {
       ['SPACE / ↑', 'JUMP · FLAP · GLIDE'],
       ['↓', 'SLIDE / DIVE'],
       ['X / CLICK', 'CORN DECOY'],
+      ['C / SHIFT', 'GOBBLE FRENZY (WHEN METER IS FULL)'],
       ['P / ESC', 'RESUME'],
       ['R', 'RESTART'],
       ['M', 'MUTE / UNMUTE']
     ];
     rows.forEach((row, i) => {
-      const y = 308 + i * 34;
+      const y = 300 + i * 32;
       this.key(c, row[0], 420, y - 21, row[0].length > 3 ? 110 : 45);
       A.text(c, row[1], 550, y, 16, '#efdfba');
     });
@@ -313,6 +358,10 @@ GB.UI = {
     if (s.score >= GB.C.MEDAL_BRONZE_SCORE)
       return 'BRONZE';
     return '—';
+  },
+  /** Read the medal hat a turkey wears: boater for bronze, toque for silver, crown for gold. */
+  hatFor(medal) {
+    return medal === 'GOLD' ? 'gold' : medal === 'SILVER' ? 'silver' : medal === 'BRONZE' ? 'bronze' : 'none';
   },
   /** Format elapsed seconds as minutes:seconds for the stats panel. */
   formatTime(seconds) {
@@ -372,7 +421,8 @@ GB.UI = {
       A.path(c, [[0, 706], [260, 619], [615, 645], [907, 499], [1100, 519], [1280, 603], [1280, 720]], '#284c47');
       A.turkey(c, 790, 539, 1.55, {
         time: s.time,
-        air: true
+        air: true,
+        hat: this.hatFor(this.medal(s))
       });
       A.gate(c, 1080);
     }
@@ -421,9 +471,9 @@ GB.UI = {
     A.text(c, rank, 387, 440, rank === 'LEGENDARY' || rank === 'DINNER DODGER' ? 23 : 16, P.mint);
     A.text(c, win ? '100% FREE RANGE' : Math.floor(s.distance / GB.C.FINISH * 100) + '% OF THE WAY HOME', 387, 466,
       12, '#f1d8ae');
-    // Run stats panel: corn, near misses, perfect slides, time and the earned medal.
+    // Run stats panel: corn, near misses, perfect slides, smashes, time and the earned medal.
     // Every column is at least STATS_COL_W wide, so the longest label never runs into the next.
-    A.box(c, 65, 510, 590, 72, 14, '#14323be8', '#f5d49366', 1.5);
+    A.box(c, 65, 510, L.STATS_PANEL_W, 72, 14, '#14323be8', '#f5d49366', 1.5);
     const medal = this.medal(s);
     const medalColor = medal === 'GOLD' ? '#ffd269' : medal === 'SILVER' ? '#dfe6ea' :
       medal === 'BRONZE' ? '#e0a070' : '#8a9a92';
@@ -431,6 +481,7 @@ GB.UI = {
       ['CORN', String(s.corn)],
       ['CLOSE SHAVES', String(s.nearMisses)],
       ['PERFECT SLIDES', String(s.perfectSlides)],
+      ['SMASHES', String(s.smashes)],
       ['TIME', this.formatTime(s.elapsed)],
       ['MEDAL', medal]
     ];

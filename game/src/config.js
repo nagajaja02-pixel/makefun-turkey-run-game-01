@@ -34,6 +34,32 @@ GB.C = Object.freeze({
   MAGNET_PULL_SPEED: 620,
   GOLDEN_CORN_BONUS: 5,
   GOLDEN_CORN_CHANCE: .07,
+  /** Gobble Frenzy: meter gains per feat, the hit penalty and the active effects. */
+  FRENZY_MAX: 100,
+  FRENZY_CORN: 2,
+  FRENZY_GOLDEN: 10,
+  FRENZY_CLEAN: 7,
+  FRENZY_SHAVE: 12,
+  FRENZY_SLIDE: 12,
+  FRENZY_STUN: 15,
+  FRENZY_HIT: -35,
+  FRENZY_DURATION: 7,
+  FRENZY_SPEED: 70,
+  FRENZY_PUSH: 45,
+  FRENZY_SMASH: 150,
+  /** Kitchen storm: strike schedule seed, spacing, flash and bolt lifetimes. */
+  STORM_SEED_OFFSET: 911,
+  STORM_MIN_GAP: 6,
+  STORM_FLASH: .2,
+  STORM_BOLT_TTL: .45,
+  /** Diving crow: trigger range, dive speeds and the perch height. */
+  CROW_TRIGGER: 520,
+  CROW_DIVE_VX: 300,
+  CROW_DIVE_VY: 300,
+  CROW_PERCH_Y: 300,
+  // Dive target sits at a standing turkey's head height (475) and clears a
+  // ducking turkey, whose hitbox top is 519: the slide is the fair counter.
+  CROW_TARGET_DROP: 108,
   MISSION_BONUS: 500,
   MISSION_SEED_OFFSET: 101,
   MOOD_CALM_GAP: 190,
@@ -146,6 +172,7 @@ GB.Hitboxes = Object.freeze({
     cart: Object.freeze({ width: 55, height: 63 }),
     steam: Object.freeze({ width: 39, height: 80, activeOnly: true }),
     door: Object.freeze({ width: 49, height: 92, activeOnly: true }),
+    crow: Object.freeze({ width: 26, height: 40 }),
     fallback: Object.freeze({ width: 34, height: 83, activeOnly: true })
   })
 });
@@ -277,7 +304,14 @@ GB.Layout = Object.freeze({
   MISSION_SUMMARY_X: 700,
   MISSION_SUMMARY_Y: 72,
   MISSION_SUMMARY_W: 505,
-  MISSION_SUMMARY_H: 104
+  MISSION_SUMMARY_H: 104,
+  /** Gobble Frenzy meter: bottom-centre, between the pursuer and decoy cards. */
+  FRENZY_METER_X: 340,
+  FRENZY_METER_Y: 652,
+  FRENZY_METER_W: 600,
+  FRENZY_METER_H: 24,
+  /** End-screen stats panel width: 23px left inset, six 112px columns, 7px right padding. */
+  STATS_PANEL_W: 702
 });
 GB.Showcase = Object.freeze({
   OVEN_X: 6000,

@@ -6,7 +6,7 @@ The four JPEGs in `screenshots/` are real Chromium captures from `tools/capture-
 
 - All four screenshot states load and continue animation frames: title, two gameplay scenes and escaped ending.
 - Live controls pass for start, jump, flap, slide, keyboard and mouse decoys, pause, resume, restart and mute.
-- A full pilot run escapes after 141.44 seconds with five feathers, crosses both biome checkpoints and earns 116,296 points, including three 500-point mission bonuses.
+- A full pilot run escapes after 134.53 seconds with five feathers, crosses both biome checkpoints and earns 98,535 points, including three 500-point mission bonuses and 12 Frenzy smashes. The Frenzy speed boost shortens the run from the earlier 141.44 seconds; it stays inside the 120–180 second window.
 - An idle player naturally reaches the caught ending.
 - Browser console/page errors and nonlocal request lists are empty.
 - All four JPEGs pass the 1280×720 dimension and 262,144-byte size checks.
@@ -20,6 +20,8 @@ Chromium capture and browser QA are rerun after upgrades. The checked-in browser
 The upgrade adds a 0.12-second landing jump buffer, 0.08-second coyote window and a 0.8-second ending restart delay, while R restarts immediately. Invulnerable hazard overlaps cannot earn clean-escape credit. End ranks distinguish flawless wins from wins with restored feathers: MYTHIC GOBBLER requires five lives kept, at least 95,000 points and at most 140 seconds; other flawless wins are LEGENDARY; damaged wins are FREE-RANGE HERO; losses are DINNER DODGER.
 
 Each run draws three missions from a pool of twelve, selected deterministically from the seed; the HUD mission card shows progress ticks, each finished mission pays a 500-point bonus once, and the end screen lists them with check marks. Farmer Bramble's mood is CALM at a gap of 190 or more, ANGRY from 110 to 189 and ENRAGED below 110, with a flushed face, a faster net swing, steam from the ears and a separate taunt pool per mood. Moods are purely presentational and never change collision or speed, so the lag-80px pilot still escapes all five seeds.
+
+Phase 5 adds Gobble Frenzy, the kitchen storm, four diving crows and medal hats, all covered by `tests/phase-5.test.mjs` (7/7 suites pass). The Frenzy meter fills 2/10/7/12/12/15 from corn, golden corn, clean escapes, close shaves, perfect slides and decoy stuns, costs 35 on a hit, caps at 100 and empties after the seven-second Frenzy; smashing pays 150 × combo × 2 and gaps are never smashed; corn pays double during Frenzy; Frenzy pushes the farmer back. Lightning strikes are deterministic per seed and at least six seconds apart, and fire only in biome 3. Four crows perch at fixed distances (nudged only to clear a seeded hazard), dive at a standing turkey's head height and are cleared by a slide. The turkey wears a straw boater, a chef's toque or a golden crown for bronze, silver and gold. The pilot fills and uses Frenzy, rams straight through hazards while it is active and still escapes all five seeds with five feathers; the lag-80px pilot escapes all five seeds as well.
 
 The game remains fully offline with twelve local classic scripts, procedural Canvas 2D art, synthesized WebAudio, no storage and no remote assets. `vendor/makefun-game.ts` remains byte-identical to the kit library. `tools/validate-package.mjs` checks local containment, syntax, absence of networking/storage APIs, JPEG dimensions and size limits, and reproducible dossier bytes.
 

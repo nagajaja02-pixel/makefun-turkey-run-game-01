@@ -104,6 +104,33 @@ GB.Level = {
   FARMER_MOOD_LINES,
   MISSIONS,
   TURKEY_LINES,
+  /** Deterministic lightning strikes for the kitchen storm, from their own seed stream. */
+  stormSchedule(seed) {
+    const rand = GB.random(seed + GB.C.STORM_SEED_OFFSET);
+    const strikes = [];
+    let t = 100 + rand() * 12;
+    while (t < 175) {
+      const points = [];
+      let x = 0, y = 0;
+      const segments = 6 + Math.floor(rand() * 4);
+      for (let i = 0; i < segments; i++) {
+        x += (rand() - .5) * 90;
+        y += 55 + rand() * 30;
+        points.push([Math.round(x), Math.round(y)]);
+      }
+      const branchAt = 2 + Math.floor(rand() * 3);
+      const branch = [];
+      let bx = points[branchAt][0], by = points[branchAt][1];
+      for (let i = 0; i < 3; i++) {
+        bx += (rand() - .3) * 70;
+        by += 40 + rand() * 25;
+        branch.push([Math.round(bx), Math.round(by)]);
+      }
+      strikes.push({ time: t, x: Math.round(150 + rand() * 980), points, branch, branchAt });
+      t += GB.C.STORM_MIN_GAP + rand() * 8;
+    }
+    return strikes;
+  },
   /** Farmer mood from the pursuit gap: far is calm, close is enraged. */
   farmerMood(gap) {
     return gap >= GB.C.MOOD_CALM_GAP ? 'CALM' : gap >= GB.C.MOOD_ANGRY_GAP ? 'ANGRY' : 'ENRAGED';
@@ -149,6 +176,11 @@ GB.Level = {
     door: {
       biome: 2, reaction: 'timed', telegraph: 'JUMP', hitbox: 'door', lookahead: .65, weight: 1.1,
       cycle: { period: 6.2, warmup: 1.4, warning: 1.1, active: 2.2 }
+    },
+    // Diving crow: biome -1 means fixed positions only, never randomly selected,
+    // so the seeded course is untouched; the slide is the fair counter.
+    crow: {
+      biome: -1, reaction: 'duck', telegraph: 'SLIDE', hitbox: 'crow', lookahead: .4, weight: 0
     }
   }),
   /** Select an ordered weighted phrase using exactly one seeded random draw. */
@@ -201,6 +233,14 @@ GB.Level = {
       hazards.push(GB.Entities.hazard('oven', base, 0), GB.Entities.hazard('knife', base + 560, 0));
       for (let i = 0; i < 6; i++)
         pickups.push(GB.Entities.pickup('corn', base - 270 + i * 95, 390 + Math.abs(i - 2) * 22));
+    }
+    // Diving crows perch at fixed distances in the pumpkin patch and the kitchen.
+    // They are placed after the seeded course, so the course itself never changes.
+    for (const base of [23000, 32000, 41000, 50000]) {
+      let x = base;
+      while (hazards.some(h => Math.abs(h.x - x) < 350))
+        x += 150;
+      hazards.push(GB.Entities.hazard('crow', x, 0));
     }
     hazards.sort((a, b) => a.x - b.x);
     pickups.sort((a, b) => a.x - b.x);

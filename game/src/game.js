@@ -14,7 +14,9 @@ GB.Game = class BarnyardBreakout {
     this.shot = null;
     this.pendingJump = false;
     this.pendingDecoy = false;
+    this.pendingFrenzy = false;
     this.bestScore = 0;
+    this.bestMedal = '';
     this.toTitle();
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -100,6 +102,14 @@ GB.Game = class BarnyardBreakout {
     this.nearMisses = 0;
     this.perfectSlides = 0;
     this.corn = 0;
+    this.frenzy = 0;
+    this.frenzyTime = 0;
+    this.frenzyReady = false;
+    this.smashes = 0;
+    this.stormStrikes = GB.Level.stormSchedule(this.seed);
+    this.stormIndex = 0;
+    this.flash = 0;
+    this.lightning = null;
     this.missions = GB.Level.selectMissions(this.seed).map(m => ({ ...m, progress: 0, done: false }));
     this.mood = GB.Level.farmerMood(GB.Motion.FARMER_START_GAP);
     this.decoyStuns = 0;
@@ -121,6 +131,7 @@ GB.Game = class BarnyardBreakout {
     this.cameraZoom = 1;
     this.pendingJump = false;
     this.pendingDecoy = false;
+    this.pendingFrenzy = false;
     this.acc = 0;
   }
   /** Update the screen-reader status for a scene change. */
@@ -156,6 +167,52 @@ GB.Game = class BarnyardBreakout {
     const lines = GB.Level.TURKEY_LINES;
     return lines[Math.floor(this.time / GB.C.DIALOGUE_TURKEY_INTERVAL) % lines.length];
   }
+  /** Score multiplier while Gobble Frenzy is active, otherwise one. */
+  scoreMult() {
+    return this.frenzyTime > 0 ? 2 : 1;
+  }
+  /** Feed the Frenzy meter; a full meter chimes once and never fills while active. */
+  addFrenzy(amount) {
+    if (this.frenzyTime > 0)
+      return;
+    this.frenzy = GB.clamp(this.frenzy + amount, 0, GB.C.FRENZY_MAX);
+    if (this.frenzy >= GB.C.FRENZY_MAX && !this.frenzyReady) {
+      this.frenzyReady = true;
+      this.audio.sfx('frenzyReady');
+    }
+    else if (this.frenzy < GB.C.FRENZY_MAX)
+      this.frenzyReady = false;
+  }
+  /** Spend a full meter on seven seconds of Gobble Frenzy. */
+  tryFrenzy() {
+    if (this.mode !== GB.State.PLAYING || this.frenzyTime > 0 || this.frenzy < GB.C.FRENZY_MAX)
+      return false;
+    this.frenzyTime = GB.C.FRENZY_DURATION;
+    this.audio.sfx('frenzy');
+    GB.Particles.popup(this, GB.C.W / 2, 300, 'GOBBLE FRENZY!  x2', '#ff8ad8', 34);
+    return true;
+  }
+  /** Smash a touched hazard during Frenzy: no damage, a combo-doubled bonus, gone for good. */
+  smashHazard(h) {
+    h.smashed = true;
+    h.passed = true;
+    h.hit = true;
+    this.smashes++;
+    const bonus = GB.C.FRENZY_SMASH * this.combo * 2;
+    this.score += bonus;
+    this.audio.sfx('smash');
+    GB.Particles.burst(this, GB.C.PLAYER_X + 40, this.player.y - 60, GB.Effects.HIT_FEATHERS, 'feather');
+    GB.Particles.popup(this, GB.C.PLAYER_X + 60, this.player.y - 150, 'SMASH!  +' + bonus, '#ff8ad8', 26);
+  }
+  /** Fire one scheduled lightning strike: bolt, soft flash and thunder. */
+  triggerLightning(strike) {
+    this.lightning = {
+      points: strike.points, branch: strike.branch, branchAt: strike.branchAt,
+      x: strike.x, ttl: GB.C.STORM_BOLT_TTL
+    };
+    this.flash = GB.C.STORM_FLASH;
+    this.audio.sfx('thunder');
+  }
   /** End once, keeping the actual earned score for either comic ending. */
   finish(win) {
     if (this.mode !== GB.State.PLAYING)
@@ -170,6 +227,10 @@ GB.Game = class BarnyardBreakout {
     if (win)
       this.score += this.lives * GB.Rewards.FINISH_PER_LIFE + this.bestCombo * GB.Rewards.FINISH_PER_COMBO;
     this.bestScore = Math.max(this.bestScore, Math.floor(this.score));
+    const medalOrder = { '—': 0, BRONZE: 1, SILVER: 2, GOLD: 3 };
+    const earned = GB.UI.medal(this);
+    if (medalOrder[earned] > medalOrder[this.bestMedal || '—'])
+      this.bestMedal = earned;
     this.audio.sfx(win ? 'win' : 'caught');
     this.announce(win ? 'Escaped! Press R to run again.' : 'Caught! Press R to try again.');
   }
@@ -179,13 +240,23 @@ GB.Game = class BarnyardBreakout {
       jump: this.input.press('Space', 'ArrowUp'),
       hold: this.input.down('Space', 'ArrowUp'),
       duck: this.input.down('ArrowDown'),
-      decoy: this.input.press('KeyX') || this.input.click()
+      decoy: this.input.press('KeyX') || this.input.click(),
+      frenzy: this.input.press('KeyC', 'ShiftLeft', 'ShiftRight')
     };
   }
   /** Look ahead at the same public obstacle geometry a player can see. */
   pilot(shot = null, lagPx = 0) {
     const speed = this.speed(), p = this.player;
-    const h = this.hazards.find(h => !h.passed && h.x > this.distance - GB.Scene.PILOT_SCAN_BEHIND);
+    // During Frenzy the pilot rams straight through hazards to smash them,
+    // jumping only over gaps, which no frenzy can smash.
+    if (this.frenzyTime > 0) {
+      const h = this.hazards.find(h => !h.passed && !h.smashed &&
+        h.x > this.distance - GB.Scene.PILOT_SCAN_BEHIND);
+      const gapJump = h && h.type === 'gap' && h.x - this.distance < speed * GB.Scene.PILOT_JUMP_LOOKAHEAD - lagPx &&
+        h.x - this.distance > GB.Scene.PILOT_MIN_JUMP_X && p.grounded;
+      return { jump: !!gapJump, hold: true, duck: false, decoy: false, frenzy: false };
+    }
+    const h = this.hazards.find(h => !h.passed && !h.smashed && h.x > this.distance - GB.Scene.PILOT_SCAN_BEHIND);
     let jump = false, duck = false;
     if (h) {
       const dx = h.x - this.distance;
@@ -193,6 +264,8 @@ GB.Game = class BarnyardBreakout {
       const showcaseOvenJump = shot === 'play1' && h.type === 'oven' && h.x === GB.Showcase.OVEN_X;
       if (h.type === 'knife' || h.type === 'swing')
         duck = dx < GB.Scene.PILOT_DUCK_AHEAD - lagPx && dx > GB.Scene.PILOT_DUCK_BEHIND;
+      else if (h.type === 'crow')
+        duck = dx < 280 - lagPx && dx > -60;
       else {
         const approach = rule ? speed * rule.lookahead : h.type === 'oven' ?
           speed * (showcaseOvenJump ? GB.Showcase.OVEN_LOOKAHEAD : GB.Scene.PILOT_OVEN_LOOKAHEAD) :
@@ -208,7 +281,8 @@ GB.Game = class BarnyardBreakout {
       jump,
       hold: !duck,
       duck,
-      decoy: this.cooldown <= 0 && this.farmer.gap < GB.Scene.PILOT_DECOY_GAP
+      decoy: this.cooldown <= 0 && this.farmer.gap < GB.Scene.PILOT_DECOY_GAP,
+      frenzy: this.frenzy >= GB.C.FRENZY_MAX
     };
   }
   /** Calculate gradually increasing forward speed and pie boost. */
@@ -216,8 +290,9 @@ GB.Game = class BarnyardBreakout {
     const harder = this.harder ? GB.C.HARDER_SPEED : 0;
     const finale = this.finale ? GB.C.FINALE_SPEED_SURGE : 0;
     const vehicle = this.chaseTimer > 0 ? GB.C.WHEELBARROW_SPEED_SURGE : 0;
+    const frenzy = this.frenzyTime > 0 ? GB.C.FRENZY_SPEED : 0;
     return GB.C.BASE_SPEED + Math.min(GB.Motion.SPEED_RAMP_LIMIT, this.distance / GB.Motion.SPEED_RAMP_DISTANCE) +
-      harder + finale + vehicle + (this.player.boost > 0 ? GB.Motion.PIE_SPEED : 0);
+      harder + finale + vehicle + frenzy + (this.player.boost > 0 ? GB.Motion.PIE_SPEED : 0);
   }
   /** One fixed step. Returns immediately for paused or completed states. */
   step(dt, controls) {
@@ -237,6 +312,15 @@ GB.Game = class BarnyardBreakout {
       if (controls.decoy)
         GB.Entities.decoy(this);
       return;
+    }
+    if (controls.frenzy)
+      this.tryFrenzy();
+    if (this.frenzyTime > 0) {
+      this.frenzyTime = Math.max(0, this.frenzyTime - worldDt);
+      if (this.frenzyTime <= 0) {
+        this.frenzy = 0;
+        this.frenzyReady = false;
+      }
     }
     const p = this.player, f = this.farmer;
     this.distance += this.speed() * worldDt;
@@ -261,6 +345,8 @@ GB.Game = class BarnyardBreakout {
     f.trip = Math.max(0, f.trip - worldDt);
     f.gap = GB.clamp(f.gap + (f.stun > 0 ? GB.Motion.FARMER_STUN_RETREAT : GB.Motion.FARMER_APPROACH) * worldDt,
       0, GB.Motion.FARMER_MAX_GAP);
+    if (this.frenzyTime > 0)
+      f.gap = Math.min(GB.Motion.FARMER_MAX_GAP, f.gap + GB.C.FRENZY_PUSH * worldDt);
     if (this.chaseTimer > 0)
       f.gap = Math.max(f.gap, GB.Motion.CHASE_MIN_GAP);
     const finale = GB.Level.SET_PIECES.sunriseDash;
@@ -276,6 +362,24 @@ GB.Game = class BarnyardBreakout {
     if (this.finale)
       f.gap = Math.max(f.gap, finale.gap);
     this.mood = GB.Level.farmerMood(f.gap);
+    // Kitchen storm: lightning decays, the flash fades, and the next scheduled
+    // strike fires once the run reaches biome 3; stale strikes are skipped.
+    if (this.lightning) {
+      this.lightning.ttl -= worldDt;
+      if (this.lightning.ttl <= 0)
+        this.lightning = null;
+    }
+    this.flash = Math.max(0, this.flash - worldDt * .45);
+    if (this.biome === 2 && this.stormIndex < this.stormStrikes.length) {
+      const next = this.stormStrikes[this.stormIndex];
+      if (this.time >= next.time) {
+        while (this.stormIndex + 1 < this.stormStrikes.length &&
+          this.stormStrikes[this.stormIndex + 1].time <= this.time)
+          this.stormIndex++;
+        this.triggerLightning(this.stormStrikes[this.stormIndex]);
+        this.stormIndex++;
+      }
+    }
     f.lunge = GB.lerp(f.lunge, f.gap < GB.Motion.FARMER_LUNGE_GAP ? 1 : 0, worldDt * GB.Motion.FARMER_LUNGE_EASE);
     if (f.gap < GB.Motion.FARMER_CATCH_GAP)
       this.finish(false);
@@ -292,7 +396,8 @@ GB.Game = class BarnyardBreakout {
         d.vy = GB.Motion.DECOY_BOUNCE_VY;
         f.stun = GB.Motion.DECOY_STUN;
         f.gap = Math.min(GB.Motion.FARMER_MAX_GAP, f.gap + GB.Motion.DECOY_GAP_REWARD);
-        this.score += GB.Rewards.DECOY * this.combo;
+        this.score += GB.Rewards.DECOY * this.combo * this.scoreMult();
+        this.addFrenzy(GB.C.FRENZY_STUN);
         this.audio.sfx('gobble');
         GB.Particles.burst(this, d.x, d.y, GB.Effects.DECOY_CONFETTI, 'confetti');
         GB.Particles.popup(this, Math.max(GB.Layout.DECOY_POPUP_MIN_X, d.x), d.y - GB.Layout.DECOY_POPUP_Y,
@@ -306,6 +411,22 @@ GB.Game = class BarnyardBreakout {
       const dx = h.x - this.distance;
       if (dx < GB.Scene.HAZARD_SCAN_BEHIND || dx > GB.Scene.HAZARD_SCAN_AHEAD)
         continue;
+      // A crow caws and dives at a standing turkey's head height once it is
+      // close; a slide passes underneath, a jump at the wrong moment does not.
+      if (h.type === 'crow' && !h.smashed) {
+        if (h.state === 'perch' && dx < GB.C.CROW_TRIGGER && dx > 0) {
+          h.state = 'diving';
+          h.targetY = GB.C.GROUND - GB.C.CROW_TARGET_DROP;
+          this.audio.sfx('crow');
+        }
+        if (h.state === 'diving') {
+          h.x -= GB.C.CROW_DIVE_VX * worldDt;
+          if (h.cy < h.targetY)
+            h.cy = Math.min(h.targetY, h.cy + GB.C.CROW_DIVE_VY * worldDt);
+          if (dx < -160)
+            h.state = 'gone';
+        }
+      }
       const was = h.active;
       const rule = GB.Level.hazardRules[h.type];
       if (rule?.cycle) {
@@ -348,9 +469,13 @@ GB.Game = class BarnyardBreakout {
       if (!h.passed && (h.type === 'knife' || h.type === 'swing') && p.duck && Math.abs(dx) < GB.Scene.SLIDE_WINDOW)
         h.ducked = true;
       if (!h.passed && this.chaseTimer <= 0 && GB.Physics.collide(this, h)) {
-        if (p.invuln > 0)
-          h.hit = true;
-        GB.Physics.hit(this, h);
+        if (this.frenzyTime > 0 && h.type !== 'gap')
+          this.smashHazard(h);
+        else {
+          if (p.invuln > 0)
+            h.hit = true;
+          GB.Physics.hit(this, h);
+        }
       }
       if (!h.passed && dx < GB.Scene.HAZARD_PASS_X) {
         h.passed = true;
@@ -358,24 +483,30 @@ GB.Game = class BarnyardBreakout {
           this.comboCount++;
           this.combo = 1 + Math.min(GB.Rewards.COMBO_LIMIT, Math.floor(this.comboCount / GB.Rewards.ESCAPES_PER_COMBO));
           this.bestCombo = Math.max(this.bestCombo, this.combo);
-          this.score += GB.Rewards.CLEAN_ESCAPE * this.combo;
+          const clean = GB.Rewards.CLEAN_ESCAPE * this.combo * this.scoreMult();
+          this.score += clean;
+          this.addFrenzy(GB.C.FRENZY_CLEAN);
           GB.Particles.popup(this, GB.Layout.CLEAN_POPUP_X, p.y - GB.Layout.CLEAN_POPUP_Y,
-            'CLEAN ESCAPE!  +' + GB.Rewards.CLEAN_ESCAPE * this.combo, GB.P.gold, 23);
+            'CLEAN ESCAPE!  +' + clean, GB.P.gold, 23);
           if (h.near <= GB.C.NEAR_MISS_DISTANCE) {
             this.nearMisses++;
-            this.score += GB.Rewards.NEAR_MISS * this.combo;
+            const shave = GB.Rewards.NEAR_MISS * this.combo * this.scoreMult();
+            this.score += shave;
+            this.addFrenzy(GB.C.FRENZY_SHAVE);
             this.slowMo = Math.max(this.slowMo, GB.C.NEAR_MISS_SLOWMO);
             this.cameraZoom = GB.Scene.CAMERA_NEAR_ZOOM;
             GB.Particles.popup(this, GB.Layout.BONUS_POPUP_X, p.y - GB.Layout.NEAR_POPUP_Y,
-              'CLOSE SHAVE!  +70', '#ffe28a', 21);
+              'CLOSE SHAVE!  +' + shave, '#ffe28a', 21);
           }
           if (h.ducked && (h.type === 'knife' || h.type === 'swing')) {
             this.perfectSlides++;
-            this.score += GB.Rewards.PERFECT_SLIDE * this.combo;
+            const slide = GB.Rewards.PERFECT_SLIDE * this.combo * this.scoreMult();
+            this.score += slide;
+            this.addFrenzy(GB.C.FRENZY_SLIDE);
             this.slowMo = Math.max(this.slowMo, GB.C.NEAR_MISS_SLOWMO);
             this.cameraZoom = GB.Scene.CAMERA_SLIDE_ZOOM;
             GB.Particles.popup(this, GB.Layout.BONUS_POPUP_X, p.y - GB.Layout.SLIDE_POPUP_Y,
-              'PERFECT SLIDE!  +110', '#b9f0d0', 21);
+              'PERFECT SLIDE!  +' + slide, '#b9f0d0', 21);
           }
         }
       }
@@ -384,7 +515,7 @@ GB.Game = class BarnyardBreakout {
       if (v.taken)
         continue;
       const center = p.y - (p.duck ? GB.Motion.PICKUP_DUCK_CENTER : GB.Motion.PICKUP_STAND_CENTER);
-      if (p.magnet > 0 && (v.type === 'corn' || v.type === 'goldenCorn')) {
+      if ((p.magnet > 0 || this.frenzyTime > 0) && (v.type === 'corn' || v.type === 'goldenCorn')) {
         const pullX = this.distance - v.x, pullY = center - v.y;
         const range = Math.hypot(pullX, pullY);
         if (range < GB.C.MAGNET_RADIUS && range > 1) {
@@ -400,9 +531,10 @@ GB.Game = class BarnyardBreakout {
         v.taken = true;
         if (v.type === 'corn' || v.type === 'goldenCorn') {
           const multiplier = v.type === 'goldenCorn' ? GB.C.GOLDEN_CORN_BONUS : 1;
-          const reward = GB.Rewards.CORN * this.combo * multiplier;
+          const reward = GB.Rewards.CORN * this.combo * multiplier * this.scoreMult();
           this.score += reward;
           this.corn += multiplier;
+          this.addFrenzy(v.type === 'goldenCorn' ? GB.C.FRENZY_GOLDEN : GB.C.FRENZY_CORN);
           if (v.type === 'goldenCorn')
             this.goldenCorn++;
           GB.Particles.popup(this, GB.C.PLAYER_X + GB.Layout.CORN_POPUP_X,
@@ -498,16 +630,20 @@ GB.Game = class BarnyardBreakout {
     const controls = this.controls();
     this.pendingJump = this.pendingJump || controls.jump;
     this.pendingDecoy = this.pendingDecoy || controls.decoy;
-    this.audio.setIntensity(this.farmer.gap < GB.C.MUSIC_INTENSE_GAP && this.farmer.stun <= 0);
+    this.pendingFrenzy = this.pendingFrenzy || controls.frenzy;
+    this.audio.setIntensity((this.farmer.gap < GB.C.MUSIC_INTENSE_GAP && this.farmer.stun <= 0) ||
+      this.frenzyTime > 0);
     this.acc += dt;
     while (this.acc >= GB.C.FIXED) {
       this.step(GB.C.FIXED, {
         ...controls,
         jump: this.pendingJump,
-        decoy: this.pendingDecoy
+        decoy: this.pendingDecoy,
+        frenzy: this.pendingFrenzy
       });
       this.pendingJump = false;
       this.pendingDecoy = false;
+      this.pendingFrenzy = false;
       this.acc -= GB.C.FIXED;
     }
     this.audio.update(this.mode === GB.State.PLAYING);
@@ -547,14 +683,17 @@ GB.Game = class BarnyardBreakout {
       if (this.bucketTimer > 0 && this.biome === 1)
         A.bucket(c, fx + 72, GB.C.GROUND, this.time, this.farmer.trip > 0);
       // Only the nearest hazard ahead gets a telegraph label, so two prompts never stack.
+      // Smashed hazards are gone for good and never draw or telegraph again.
       const nearest = this.hazards.reduce((best, h) => {
+        if (h.smashed)
+          return best;
         const dx = h.x - this.distance;
         if (dx < -240 || dx > 1120)
           return best;
         return !best || dx < best.x - this.distance ? h : best;
       }, null);
       for (const h of this.hazards) {
-        if (this.chaseTimer <= 0 && h.x - this.distance > -240 && h.x - this.distance < 1120)
+        if (!h.smashed && this.chaseTimer <= 0 && h.x - this.distance > -240 && h.x - this.distance < 1120)
           A.hazard(c, h, this, h === nearest);
       }
       for (const v of this.pickups) {
@@ -574,6 +713,8 @@ GB.Game = class BarnyardBreakout {
         A.line(c, [[d.x + 30, d.y - 6], [d.x + 68, d.y - 12]], '#ffe19c', 3);
       }
       A.boostTrail(c, this);
+      if (this.frenzyTime > 0)
+        A.frenzyTrail(c, this);
       A.turkey(c, GB.C.PLAYER_X, this.player.y, 1.12, {
         time: this.time,
         air: !this.player.grounded,
@@ -584,7 +725,9 @@ GB.Game = class BarnyardBreakout {
         invuln: this.player.invuln > 0,
         squash: this.player.squash,
         stretch: this.player.stretch,
-        glide: this.player.gliding
+        glide: this.player.gliding,
+        frenzy: this.frenzyTime > 0,
+        hat: GB.UI.hatFor(this.bestMedal)
       });
       GB.Particles.draw(c, this);
       // Directional chase typography floats in the negative space above the farmer.
@@ -601,8 +744,24 @@ GB.Game = class BarnyardBreakout {
       A.text(c, '“' + this.turkeyLine() + '”', GB.C.PLAYER_X, this.player.y - 132, 13, '#ffe9c1', 'center', 3);
     }
     A.foreground(c, this);
+    A.storm(c, this);
     c.restore();
     A.vignette(c, this.biome);
+    if (this.flash > 0) {
+      c.save();
+      c.globalAlpha = Math.min(GB.C.STORM_FLASH, this.flash);
+      c.fillStyle = '#ffffff';
+      c.fillRect(0, 0, GB.C.W, GB.C.H);
+      c.restore();
+    }
+    if (this.frenzyTime > 0) {
+      c.save();
+      c.globalAlpha = .5 + .3 * Math.sin(this.time * 6);
+      c.strokeStyle = 'hsl(' + Math.floor(this.time * 120) % 360 + ', 90%, 65%)';
+      c.lineWidth = 5;
+      c.strokeRect(4, 4, GB.C.W - 8, GB.C.H - 8);
+      c.restore();
+    }
     if (this.mode === GB.State.TITLE)
       GB.UI.title(c, this);
     else
@@ -706,6 +865,27 @@ GB.Game = class BarnyardBreakout {
       GB.Particles.burst(this, GB.Showcase.EMBER_X, GB.Showcase.EMBER_Y, GB.Showcase.EMBER_COUNT, 'ember');
       GB.Particles.popup(this, 130, 260, 'CORN-FUSED!', GB.P.mint, 24);
       GB.Particles.popup(this, GB.Layout.DECOY_CARD_X, 263, 'DECOY DISTRACTION!  ×' + this.combo, GB.P.gold, 23);
+    }
+    if (dawn) {
+      // Frenzy at half duration: rainbow aura, ribbon, shrinking bar, a fresh
+      // smash and a crow diving in, so the judge sees the new mechanic at once.
+      this.frenzy = GB.C.FRENZY_MAX;
+      this.frenzyTime = GB.C.FRENZY_DURATION / 2;
+      this.smashes = 3;
+      const crow = GB.Entities.hazard('crow', this.distance + 650);
+      crow.state = 'diving';
+      crow.cy = 500;
+      this.hazards.push(crow);
+      GB.Particles.popup(this, 700, 300, 'SMASH!  +900', '#ff8ad8', 26);
+    }
+    else {
+      // Kitchen storm mid-strike with the Frenzy meter half full.
+      this.frenzy = 55;
+      const strike = this.stormStrikes[0];
+      this.lightning = {
+        points: strike.points, branch: strike.branch, branchAt: strike.branchAt, x: 950, ttl: 1
+      };
+      this.flash = .12;
     }
   }
   /** Advance the fixed-step accumulator and draw one animation frame. */

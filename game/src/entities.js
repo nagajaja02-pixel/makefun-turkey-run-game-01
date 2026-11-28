@@ -31,7 +31,7 @@ GB.Entities = {
   },
   /** Create a readable, independently tracked obstacle. */
   hazard(type, x, phase = 0) {
-    return {
+    const h = {
       type,
       x,
       phase,
@@ -39,10 +39,20 @@ GB.Entities = {
       active: true,
       passed: false,
       hit: false,
+      smashed: false,
       announced: false,
       near: Infinity,
       ducked: false
     };
+    if (type === 'crow') {
+      // A crow perches high, then dives at the turkey's head height; its live
+      // height (cy) and dive state are tracked separately from its ground y.
+      h.y = GB.C.CROW_PERCH_Y;
+      h.cy = GB.C.CROW_PERCH_Y;
+      h.state = 'perch';
+      h.targetY = GB.C.GROUND;
+    }
+    return h;
   },
   /** Create an untaken collectible at a world coordinate. */
   pickup(type, x, y) {

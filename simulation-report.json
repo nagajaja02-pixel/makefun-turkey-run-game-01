@@ -11,63 +11,63 @@
     {
       "shot": "play1",
       "mode": "play",
-      "distance": 26000.811253617096,
+      "distance": 26000.396305111262,
       "lives": 5,
-      "time": 64.7499999999976
+      "time": 62.34166666666377
     },
     {
       "shot": "play2",
       "mode": "play",
-      "distance": 45340.0889648512,
+      "distance": 45338.64746073564,
       "lives": 5,
-      "time": 108.48333333336574
+      "time": 103.70833333336194
     },
     {
       "shot": "end",
       "mode": "escaped",
-      "distance": 60001.5890074995,
+      "distance": 60001.9015873073,
       "lives": 5,
-      "time": 141.44166666670236
+      "time": 134.5333333333753
     }
   ],
   "runs": [
     {
       "seed": 271128,
       "mode": "escaped",
-      "seconds": 141.44166666670236,
+      "seconds": 134.5333333333753,
       "lives": 5,
-      "distance": 60001.5890074995,
-      "score": 116296.53333332378,
+      "distance": 60001.9015873073,
+      "score": 98535.59999999074,
       "hits": []
     },
     {
       "seed": 1,
       "mode": "escaped",
-      "seconds": 141.1666666667026,
+      "seconds": 133.80833333337597,
       "lives": 5,
-      "distance": 60003.718511923,
-      "score": 119844.33333332298,
+      "distance": 60000.84986604346,
+      "score": 147220.46666667314,
       "hits": []
     },
     {
       "seed": 42,
       "mode": "escaped",
-      "seconds": 141.64166666670218,
+      "seconds": 133.63333333337613,
       "lives": 5,
-      "distance": 60003.83078576094,
-      "score": 125398.13333332325,
+      "distance": 60003.95180916143,
+      "score": 109278.39999999049,
       "hits": []
     },
     {
       "seed": 123,
       "mode": "escaped",
-      "seconds": 141.47500000003566,
+      "seconds": 134.22500000004226,
       "lives": 5,
-      "distance": 60000.51505366496,
-      "score": 102971.1333333271,
+      "distance": 60001.41399081776,
+      "score": 129183.1333333263,
       "hits": [
         {
-          "x": 12140,
+          "x": 12141,
           "type": "oven"
         }
       ]
@@ -75,10 +75,10 @@
     {
       "seed": 2026,
       "mode": "escaped",
-      "seconds": 140.91666666670284,
+      "seconds": 133.53333333337622,
       "lives": 5,
-      "distance": 60003.74514489815,
-      "score": 121272.33333332374,
+      "distance": 60001.75832210815,
+      "score": 159928.26666668578,
       "hits": []
     }
   ],
@@ -86,37 +86,37 @@
     {
       "seed": 271128,
       "mode": "escaped",
-      "seconds": 142.75833333336783,
-      "lives": 4,
-      "distance": 60000.42142888021
+      "seconds": 136.41666666670693,
+      "lives": 3,
+      "distance": 60001.115367780076
     },
     {
       "seed": 1,
       "mode": "escaped",
-      "seconds": 142.40833333336815,
-      "lives": 4,
-      "distance": 60002.26318956675
+      "seconds": 135.00833333337488,
+      "lives": 5,
+      "distance": 60002.700923884804
     },
     {
       "seed": 42,
       "mode": "escaped",
-      "seconds": 142.80000000003446,
-      "lives": 4,
-      "distance": 60004.52951552051
+      "seconds": 134.6250000000419,
+      "lives": 5,
+      "distance": 60004.60130481216
     },
     {
       "seed": 123,
       "mode": "escaped",
-      "seconds": 142.64166666670127,
+      "seconds": 136.4416666667069,
       "lives": 2,
-      "distance": 60002.99471370634
+      "distance": 60001.755690632155
     },
     {
       "seed": 2026,
       "mode": "escaped",
-      "seconds": 141.99166666670186,
-      "lives": 4,
-      "distance": 60002.728116556864
+      "seconds": 135.13333333337476,
+      "lives": 5,
+      "distance": 60003.3861160711
     }
   ],
   "controls": "Jump, flap, slide, decoy, pointer, pause, resume, restart, mute passed in inert host",

@@ -26,6 +26,17 @@ GB.Particles = {
         size: 5, rot: r() * 3, color: '#ffe4a0'
       });
     }
+    // Rainbow ribbon motes stream off the turkey while Frenzy is active.
+    if (s.frenzyTime > 0 && s.trailClock <= 0) {
+      s.trailClock = GB.Effects.TRAIL_INTERVAL;
+      const colors = ['#ff5f6d', '#ffc371', '#f9f871', '#7CFC98', '#6a8dff', '#c86bfa'];
+      s.particles.push({
+        kind: 'ribbon', trail: true, x: GB.C.PLAYER_X - 65, y: s.player.y - 35 - r() * 35,
+        vx: -160 - r() * 80, vy: -15 + r() * 30,
+        life: GB.Effects.TRAIL_LIFE, max: GB.Effects.TRAIL_LIFE,
+        size: 6, rot: r() * 3, color: colors[Math.floor(r() * colors.length)]
+      });
+    }
   },
   /** Emit cosmetic pieces using the world's independent effects seed. */
   burst(s, x, y, count, kind = 'dust') {

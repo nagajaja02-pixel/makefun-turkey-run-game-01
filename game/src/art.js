@@ -540,6 +540,46 @@ GB.Art.turkey = function (c, x, y, k = 1, pose = {}) {
     for (let i = 0; i < 3; i++)
       A.line(c, [[-85 - i * 12, -30 - i * 12], [-53 - i * 10, -30 - i * 12]], '#ffdd87', 3);
   }
+  if (pose.frenzy) {
+    // Rainbow aura: a glowing spectrum ring that pulses with the Frenzy beat.
+    c.save();
+    c.globalAlpha = .7 + .3 * Math.sin(t * 6);
+    c.shadowBlur = 18;
+    c.shadowColor = '#ff7ad9';
+    const rainbow = c.createLinearGradient(-80, 0, 80, 0);
+    rainbow.addColorStop(0, '#ff5f6d');
+    rainbow.addColorStop(.2, '#ffc371');
+    rainbow.addColorStop(.4, '#f9f871');
+    rainbow.addColorStop(.6, '#7CFC98');
+    rainbow.addColorStop(.8, '#6a8dff');
+    rainbow.addColorStop(1, '#c86bfa');
+    c.strokeStyle = rainbow;
+    c.lineWidth = 5;
+    c.beginPath();
+    c.ellipse(0, -52, 76, 80, 0, 0, Math.PI * 2);
+    c.stroke();
+    c.restore();
+  }
+  // Medal hats: straw boater for bronze, chef's toque for silver, crown for gold.
+  if (pose.hat === 'bronze') {
+    A.ellipse(c, 32, -126, 26, 7, '#e8c87e', 0, '#8a6d3b', 2);
+    A.box(c, 14, -138, 36, 12, 4, '#d9a441', '#8a6d3b', 2);
+    A.box(c, 14, -132, 36, 5, 0, '#7a5c2e');
+  }
+  else if (pose.hat === 'silver') {
+    A.ellipse(c, 32, -128, 24, 18, '#f4f4ee', 0, '#9aa0a0', 2);
+    A.ellipse(c, 20, -140, 12, 12, '#ffffff');
+    A.ellipse(c, 32, -146, 13, 13, '#ffffff');
+    A.ellipse(c, 44, -140, 12, 12, '#ffffff');
+    A.box(c, 12, -132, 40, 10, 3, '#e8e8e0', '#9aa0a0', 2);
+  }
+  else if (pose.hat === 'gold') {
+    A.path(c, [[8, -124], [8, -146], [18, -134], [28, -150], [38, -134], [48, -146], [58, -124]],
+      '#ffd34d', '#a67c1a', 2);
+    A.ellipse(c, 18, -138, 3, 3, '#ff5f6d');
+    A.ellipse(c, 33, -142, 3, 3, '#6a8dff');
+    A.ellipse(c, 48, -138, 3, 3, '#7CFC98');
+  }
   c.restore();
 };
 /** Animate Bramble's readable chase, reach, stumble and dizzy poses with a swinging net. */
@@ -685,6 +725,33 @@ GB.Art.wheelbarrow = function (c, x, y, t, broken = false) {
   c.restore();
 };
 /** Render the real hazard's telegraph and active shape. */
+/** Draw a black crow, perched with folded wings or diving with spread wings. */
+GB.Art.crow = function (c, x, y, t, diving) {
+  const A = this;
+  c.save();
+  c.translate(x, y);
+  if (diving) {
+    c.rotate(.35);
+    c.save();
+    c.rotate(-.5 + Math.sin(t * 14) * .12);
+    A.path(c, [[0, 0], [-42, -26], [-58, -8], [-20, 6]], '#1c1c22', '#000', 2);
+    c.restore();
+    c.save();
+    c.rotate(.4 + Math.sin(t * 14 + 1) * .12);
+    A.path(c, [[0, 0], [38, -30], [56, -12], [18, 4]], '#232329', '#000', 2);
+    c.restore();
+  }
+  A.ellipse(c, 0, 0, 22, 13, '#1c1c22', .1, '#000', 2);
+  A.ellipse(c, 16, -8, 10, 9, '#232329', 0, '#000', 2);
+  A.path(c, [[24, -10], [36, -6], [24, -4]], '#f2b13c', '#7a5a1a', 1.5);
+  A.ellipse(c, 19, -11, 2.5, 3, '#fff');
+  A.ellipse(c, 20, -11, 1.2, 1.5, '#000');
+  A.path(c, [[-18, 2], [-34, 10], [-30, 16], [-14, 8]], '#1c1c22', '#000', 2);
+  if (!diving)
+    A.ellipse(c, -2, -2, 14, 7, '#2c2c34', .2, '#000', 1.5);
+  c.restore();
+};
+/** Draw a hazard and, for the nearest one ahead, its telegraph prompt. */
 GB.Art.hazard = function (c, h, s, showLabel = true) {
   const x = h.x - s.distance + GB.C.PLAYER_X, y = GB.C.GROUND, t = s.time, A = this;
   switch (h.type) {
@@ -839,6 +906,21 @@ GB.Art.hazard = function (c, h, s, showLabel = true) {
         A.text(c, 'OPEN', x, y - 188, 14, '#c8b99f', 'center', 3);
       break;
     }
+    case 'crow':
+      if (h.state === 'gone')
+        break;
+      if (h.state === 'perch') {
+        // Weathered crow post: a tall trunk with a crossbar to sit on.
+        A.line(c, [[x, y], [x, 312]], '#5d4632', 10);
+        A.line(c, [[x - 42, 312], [x + 42, 312]], '#5d4632', 8);
+        A.crow(c, x, h.cy, t, false);
+      }
+      else {
+        // Ground shadow tracks the dive so the player can time the slide.
+        A.ellipse(c, x, GB.C.GROUND + 8, 26, 7, '#00000055');
+        A.crow(c, x, h.cy, t, true);
+      }
+      break;
   }
   if (showLabel && x > 430 && x < 1230) {
     const label = {
@@ -937,6 +1019,9 @@ GB.Art.particle = function (c, p) {
       this.ellipse(c, 0, 0, 4, 12, p.color, .3);
       this.line(c, [[0, -8], [0, 10]], '#ffefbc', 1);
     }
+    else if (p.kind === 'ribbon') {
+      this.ellipse(c, 0, 0, p.size, p.size * .45, p.color, .3);
+    }
     else
       this.box(c, -p.size / 2, -p.size / 2, p.size, p.kind === 'dust' ? p.size : p.size * .5, 2, p.color);
     c.restore();
@@ -956,4 +1041,63 @@ GB.Art.boostTrail = function (c, s) {
     this.line(c, [[x - 24 - i % 3 * 10, y], [x, y]], i % 2 ? '#fff1b1' : '#aee9dc', 3);
   }
   c.restore();
+};
+/** Rainbow ribbon behind the turkey and fast speed lines while Frenzy is active. */
+GB.Art.frenzyTrail = function (c, s) {
+  const colors = ['#ff5f6d', '#ffc371', '#f9f871', '#7CFC98', '#6a8dff', '#c86bfa'];
+  c.save();
+  for (let i = 0; i < 9; i++) {
+    const phase = (s.time * 3 + i * .173) % 1;
+    const x = GB.C.PLAYER_X - 65 - phase * 180;
+    const y = s.player.y - 22 - (i % 5) * 17;
+    c.globalAlpha = (1 - phase) * .75;
+    this.line(c, [[x - 24 - i % 3 * 10, y], [x, y]], colors[i % colors.length], 4);
+  }
+  for (let i = 0; i < 6; i++) {
+    const y = 180 + ((i * 97 + s.time * 900) % 420);
+    const x = 1340 - ((i * 211 + s.time * 1400) % 1400);
+    c.globalAlpha = .3;
+    this.line(c, [[x, y], [x + 90 + i * 12, y]], '#ffffff', 2);
+  }
+  c.restore();
+};
+/** Slanted deterministic rain and the branching lightning bolt of the kitchen storm. */
+GB.Art.storm = function (c, s) {
+  if (s.biome !== 2)
+    return;
+  const A = this;
+  c.save();
+  c.globalAlpha = .28;
+  c.strokeStyle = '#cfe4ff';
+  c.lineWidth = 2;
+  c.lineCap = 'round';
+  c.beginPath();
+  for (let i = 0; i < 70; i++) {
+    const x = (i * 131 + s.time * 420) % 1360 - 40;
+    const y = (i * 197 + s.time * 640) % 760 - 20;
+    c.moveTo(x, y);
+    c.lineTo(x - 14, y + 26);
+  }
+  c.stroke();
+  c.restore();
+  if (s.lightning) {
+    const bolt = s.lightning;
+    const start = bolt.points[bolt.branchAt];
+    const drawBolt = (sx, sy, pts, width, color) => {
+      c.strokeStyle = color;
+      c.lineWidth = width;
+      c.beginPath();
+      c.moveTo(sx, sy);
+      pts.forEach(p => c.lineTo(bolt.x + p[0], p[1]));
+      c.stroke();
+    };
+    c.save();
+    c.lineJoin = 'round';
+    c.lineCap = 'round';
+    drawBolt(bolt.x, 0, bolt.points, 10, '#fff6c055');
+    drawBolt(bolt.x + start[0], start[1], bolt.branch, 6, '#fff6c055');
+    drawBolt(bolt.x, 0, bolt.points, 3.5, '#fffbe8');
+    drawBolt(bolt.x + start[0], start[1], bolt.branch, 2, '#fffbe8');
+    c.restore();
+  }
 };
