@@ -180,6 +180,24 @@ GB.Art = {
     c.fillRect(0, 583, 1280, 137);
     c.fillStyle = '#edb05d';
     c.fillRect(0, 580, 1280, 7);
+    if (b === 2) {
+      // Soft ground light spilling from the kitchen windows.
+      for (let i = -1; i < 2; i++) {
+        const hx = i * 1800 + 600 - off;
+        for (let w = 0; w < 3; w++) {
+          const wx = hx - 103 + w * 135;
+          c.save();
+          c.translate(wx, 600);
+          c.scale(1, .22);
+          const pool = c.createRadialGradient(0, 0, 5, 0, 0, 110);
+          pool.addColorStop(0, '#ffcb6877');
+          pool.addColorStop(1, '#ffcb6800');
+          c.fillStyle = pool;
+          c.fillRect(-95, -95, 190, 190);
+          c.restore();
+        }
+      }
+    }
     if (b === 1) {
       for (let i = -1; i < 19; i++)
         this.castShadow(c, i * 86 - (d * .55) % 86, 586, 175, 7);
@@ -382,6 +400,24 @@ GB.Art = {
       glow.addColorStop(1, '#ff6a2000');
       c.fillStyle = glow;
       c.fillRect(-200, -260, 400, 320);
+      // Flame bloom: a bright halo hugging the flames.
+      const bloom = c.createRadialGradient(0, -95, 5, 0, -95, 120);
+      bloom.addColorStop(0, '#ffdf8a90');
+      bloom.addColorStop(.5, '#ff9d3650');
+      bloom.addColorStop(1, '#ff9d3600');
+      c.fillStyle = bloom;
+      c.fillRect(-130, -220, 260, 260);
+      // Heat shimmer: thin wobbling streaks rising off the flames.
+      c.save();
+      c.globalAlpha = .18;
+      for (let i = 0; i < 3; i++) {
+        const sx = -30 + i * 30 + Math.sin(t * 6 + i * 2) * 6;
+        c.beginPath();
+        c.ellipse(sx, -185, 4, 28, Math.sin(t * 5 + i) * .12, 0, Math.PI * 2);
+        c.fillStyle = '#ffe9b0';
+        c.fill();
+      }
+      c.restore();
     }
     this.ellipse(c, 0, 10, 94, 17, '#17282e60');
     this.box(c, -76, -135, 152, 140, 14, '#31494e', '#102b34', 5);
@@ -743,6 +779,19 @@ GB.Art.hazard = function (c, h, s, showLabel = true) {
         if (h.active)
           A.ellipse(c, x - 30 + i * 20 + wobble, y - 102 - rise - boil * 3, 10 + i % 2 * 3,
             16 + i % 2 * 4, '#f3e9d7cc');
+      }
+      // Heat shimmer rising off the boiling pot.
+      if (h.active) {
+        c.save();
+        c.globalAlpha = .16;
+        for (let i = 0; i < 3; i++) {
+          const sx = x - 20 + i * 20 + Math.sin(t * 6 + i * 2) * 5;
+          c.beginPath();
+          c.ellipse(sx, y - 145, 3.5, 22, Math.sin(t * 5 + i) * .12, 0, Math.PI * 2);
+          c.fillStyle = '#ffe9b0';
+          c.fill();
+        }
+        c.restore();
       }
       if (!h.active)
         A.text(c, 'CALM', x, y - 112, 13, '#d4c8aa', 'center', 3);

@@ -6,12 +6,12 @@ The four JPEGs in `screenshots/` are real Chromium captures from `tools/capture-
 
 - All four screenshot states load and continue animation frames: title, two gameplay scenes and escaped ending.
 - Live controls pass for start, jump, flap, slide, keyboard and mouse decoys, pause, resume, restart and mute.
-- A full pilot run escapes after 141.09 seconds with five feathers, crosses both biome checkpoints and earns 99,603 points.
+- A full pilot run escapes after 141.44 seconds with five feathers, crosses both biome checkpoints and earns 114,796 points.
 - An idle player naturally reaches the caught ending.
 - Browser console/page errors and nonlocal request lists are empty.
 - All four JPEGs pass the 1280×720 dimension and 262,144-byte size checks.
 
-The coordinator reruns Chromium capture and browser QA after upgrades. The checked-in browser report describes its recorded run; deterministic rules checks are also available independently through `tools/simulation-qa.mjs`.
+Chromium capture and browser QA are rerun after upgrades. The checked-in browser report describes its recorded run; deterministic rules checks are also available independently through `tools/simulation-qa.mjs`.
 
 ## Rules and source checks
 

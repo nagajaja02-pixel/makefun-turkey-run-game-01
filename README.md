@@ -76,7 +76,7 @@ The twelve classic scripts load in dependency order under `window.GB`.
 - `game/src/main.js`: classic-script boot, optional seed and `?shot=title|play1|play2|end` staging.
 - `tools/`: rules simulation, browser QA, shot capture/manifest and package validation utilities.
 - `tests/`: collision/damage, five-seed pilot, idle-capture and Phase E regression suites with a combined runner.
-- `screenshots/`: four coordinator-managed Chromium captures used by the entry dossier.
+- `screenshots/`: four Chromium captures used by the entry dossier.
 - `main.ts`: reproducible entry packaging through the competition kit.
 - `serve.ts`: static local server for development and browser QA.
 - `vendor/`: the unchanged `makefun-game.ts` competition packaging library.
@@ -93,7 +93,9 @@ hazardRules supplies weighted additions, telegraphs, hitbox categories, lookahea
 
 The four images in `screenshots/` are real Chromium captures produced by `tools/capture-shots.mjs`. The pilot plays the actual course and freezes the resulting states, using the same entities, physics, hazards, HUD and renderer as live play. Images are captured directly without editing or compositing. Both capture and browser QA read the four-shot manifest at `tools/shots.json`.
 
-`qa-report.json` records passing browser QA: all four shot states, keyboard and pointer controls, a full escaped run, a natural caught state, no browser errors and zero nonlocal requests. See `QA.md` for coverage and reproduction commands. The coordinator refreshes Chromium captures and browser QA after upgrade changes.
+The shots show the breadth of the game: (1) the storybook title with the power-up icons, (2) the golden-hour pumpkin patch with the scarecrow, the rolling pumpkin cart, the golden corn, the corn magnet and the shielded turkey, (3) the kitchen finale with the boiling pot, the flaming oven, the flying knife and the decoy hitting the farmer, and (4) the escaped ending with the stats panel and the medal rosette.
+
+`qa-report.json` records passing browser QA: all four shot states, keyboard and pointer controls, a full escaped run, a natural caught state, no browser errors and zero nonlocal requests. See `QA.md` for coverage and reproduction commands. Chromium captures and browser QA are refreshed after upgrade changes.
 
 The tooling requires an already available local Playwright 1.49.1 installation and Chromium. No dependency downloads are needed to run the game. With those tools installed locally, run these commands from the repository root:
 
