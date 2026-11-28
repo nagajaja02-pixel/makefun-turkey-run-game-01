@@ -21,30 +21,57 @@ const OBSTACLE_PHRASES = Object.freeze({
 });
 const SET_PIECES = Object.freeze({
   bucketTrip: Object.freeze({
-    bannerText: 'A CLEAN GETAWAY!', eventText: 'BUCKET: 1  ·  FARMER: 0', sound: 'gobble',
+    bannerText: 'A CLEAN GETAWAY!', eventText: 'BUCKET: 1  ·  FARMER: 0', sound: 'bucket',
     farmerStun: GB.C.BUCKET_FARMER_STUN, farmerTrip: GB.C.BUCKET_FARMER_TRIP,
     gap: GB.C.CHECKPOINT_GAP, bucketTimer: GB.C.BUCKET_SETPIECE_TIME, chaseTimer: 0,
     bannerTime: GB.C.CHECKPOINT_BANNER_TIME, eventTime: GB.C.CHECKPOINT_EVENT_TIME,
     shake: GB.C.BUCKET_SHAKE, vehicle: ''
   }),
   wheelbarrowChase: Object.freeze({
-    bannerText: 'KITCHEN NIGHTMARE', eventText: 'WHEELBARROW EXPRESS. ALL ABOARD.', sound: 'oven',
+    bannerText: 'KITCHEN NIGHTMARE', eventText: 'WHEELBARROW EXPRESS. ALL ABOARD.', sound: 'wheelbarrow',
     farmerStun: GB.C.WHEELBARROW_FARMER_STUN, farmerTrip: 0,
     gap: GB.C.CHECKPOINT_GAP, bucketTimer: 0, chaseTimer: GB.C.WHEELBARROW_CHASE_TIME,
     bannerTime: GB.C.CHECKPOINT_BANNER_TIME, eventTime: GB.C.CHECKPOINT_EVENT_TIME,
     shake: GB.C.WHEELBARROW_SHAKE, vehicle: 'wheelbarrow'
   }),
   sunriseDash: Object.freeze({
-    bannerText: 'VICTORY LAP!', eventText: 'SUNRISE DASH. THE GATE IS YOURS.', sound: null,
+    bannerText: 'VICTORY LAP!', eventText: 'SUNRISE DASH. THE GATE IS YOURS.', sound: 'finale',
     farmerStun: null, farmerTrip: null, gap: GB.C.FINALE_GAP,
     bucketTimer: 0, chaseTimer: 0, bannerTime: 0, eventTime: GB.C.FINALE_EVENT_TIME,
     distance: GB.C.FINALE_DISTANCE
   })
 });
+/** Rotating chase banter; the game cycles by clock so no line repeats back-to-back. */
+const FARMER_LINES = Object.freeze([
+  'DINNER IS SERVED!',
+  'COME BACK, ENTRÉE!',
+  'THAT DRUMSTICK IS MINE!',
+  'NO TURKEY ESCAPES MY KITCHEN!',
+  'GET BACK HERE, DINNER!',
+  'I CAN SMELL THE GRAVY ALREADY!',
+  'THANKSGIVING IS NOT CANCELLED!',
+  'YOU CAN RUN, BUT YOU CANNOT HIDE!',
+  'MY OVEN IS ALREADY HOT!',
+  'ONE WAY OR ANOTHER, YOU ARE DINNER!'
+]);
+const TURKEY_LINES = Object.freeze([
+  'NOT TODAY, CHEF!',
+  'I HAVE OTHER DINNER PLANS.',
+  'CATCH ME IF YOU CAN!',
+  'MY FEATHERS, MY RULES!',
+  'GOBBLE GOBBLE, GOODBYE!',
+  'THE GATE IS CALLING!',
+  'TOO SLOW, TWO LEGS!',
+  'FREEDOM TASTES BETTER THAN GRAVY!',
+  'I AM NOT ON THE MENU!',
+  'RUN, GOBBLESTON, RUN!'
+]);
 GB.Level = {
   BIOMES,
   OBSTACLE_PHRASES,
   SET_PIECES,
+  FARMER_LINES,
+  TURKEY_LINES,
   hazardRules: Object.freeze({
     scarecrow: {
       biome: 1, reaction: 'jump', telegraph: 'JUMP', hitbox: 'straw', lookahead: .65, weight: 1.25

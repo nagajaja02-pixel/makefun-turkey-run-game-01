@@ -1,5 +1,5 @@
 // Run each standalone suite and preserve a failing exit status while reporting every result.
-const suites = ['hitbox', 'full-run', 'idle-loses'];
+const suites = ['hitbox', 'full-run', 'idle-loses', 'phase-e'];
 let failed = 0;
 
 for (const suite of suites) {

@@ -14,6 +14,7 @@ GB.Game = class BarnyardBreakout {
     this.shot = null;
     this.pendingJump = false;
     this.pendingDecoy = false;
+    this.bestScore = 0;
     this.toTitle();
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -98,6 +99,7 @@ GB.Game = class BarnyardBreakout {
     this.harderNext = false;
     this.nearMisses = 0;
     this.perfectSlides = 0;
+    this.corn = 0;
     this.bucketTimer = 0;
     this.chaseTimer = 0;
     this.vehicleBreakTimer = 0;
@@ -116,6 +118,16 @@ GB.Game = class BarnyardBreakout {
   announce(text) {
     document.getElementById('status').textContent = text;
   }
+  /** Current farmer taunt, rotating every few seconds without an immediate repeat. */
+  farmerLine() {
+    const lines = GB.Level.FARMER_LINES;
+    return lines[Math.floor(this.time / GB.C.DIALOGUE_FARMER_INTERVAL) % lines.length];
+  }
+  /** Current turkey quip, rotating on its own slower clock. */
+  turkeyLine() {
+    const lines = GB.Level.TURKEY_LINES;
+    return lines[Math.floor(this.time / GB.C.DIALOGUE_TURKEY_INTERVAL) % lines.length];
+  }
   /** End once, keeping the actual earned score for either comic ending. */
   finish(win) {
     if (this.mode !== GB.State.PLAYING)
@@ -125,6 +137,7 @@ GB.Game = class BarnyardBreakout {
     this.input.clear();
     if (win)
       this.score += this.lives * GB.Rewards.FINISH_PER_LIFE + this.bestCombo * GB.Rewards.FINISH_PER_COMBO;
+    this.bestScore = Math.max(this.bestScore, Math.floor(this.score));
     this.audio.sfx(win ? 'win' : 'caught');
     this.announce(win ? 'Escaped! Press R to run again.' : 'Caught! Press R to try again.');
   }
@@ -224,6 +237,7 @@ GB.Game = class BarnyardBreakout {
       this.finaleAnnounced = true;
       this.event = finale.eventText;
       this.eventTime = finale.eventTime;
+      this.audio.sfx(finale.sound);
       GB.Particles.popup(this, GB.C.FINALE_POPUP_X, GB.C.FINALE_POPUP_Y,
         finale.bannerText, '#ffe7a6', GB.C.FINALE_POPUP_SIZE);
     }
@@ -280,7 +294,7 @@ GB.Game = class BarnyardBreakout {
           (this.harder ? GB.Scene.HARDER_HAZARD_ACTIVE : GB.Scene.HAZARD_ACTIVE);
       }
       if (!was && h.active && (h.type === 'oven' || h.type === 'vent' || h.type === 'pot' || h.type === 'door')) {
-        this.audio.sfx('oven');
+        this.audio.sfx(h.type === 'pot' ? 'pot' : h.type === 'door' ? 'door' : 'oven');
         GB.Particles.burst(this, dx + GB.C.PLAYER_X, GB.C.GROUND - 120, GB.Effects.IGNITION_EMBERS, 'ember');
       }
       if (h.active && (h.type === 'oven' || h.type === 'vent' || h.type === 'pot') && dx < GB.Scene.EMBER_VISIBLE_X &&
@@ -290,6 +304,10 @@ GB.Game = class BarnyardBreakout {
         h.announced = true;
         if (h.type === 'knife' || h.type === 'swing')
           this.audio.sfx('knife');
+        if (h.type === 'scarecrow')
+          this.audio.sfx('scarecrow');
+        if (h.type === 'cart')
+          this.audio.sfx('cart');
       }
       if (!h.passed && dx < GB.Scene.HAZARD_NEAR_AHEAD && dx > GB.Scene.HAZARD_SCAN_BEHIND)
         h.near = Math.min(h.near, GB.Physics.proximity(this, h));
@@ -350,12 +368,13 @@ GB.Game = class BarnyardBreakout {
           const multiplier = v.type === 'goldenCorn' ? GB.C.GOLDEN_CORN_BONUS : 1;
           const reward = GB.Rewards.CORN * this.combo * multiplier;
           this.score += reward;
+          this.corn += multiplier;
           GB.Particles.popup(this, GB.C.PLAYER_X + GB.Layout.CORN_POPUP_X,
             Math.min(GB.Layout.CORN_POPUP_MAX_Y, p.y - GB.Layout.CORN_POPUP_Y), '+' + reward,
             v.type === 'goldenCorn' ? '#ffe27a' : GB.P.gold, v.type === 'goldenCorn' ? 25 : 19);
           if (v.type === 'goldenCorn')
             GB.Particles.burst(this, GB.C.PLAYER_X + 25, p.y - 55, GB.Effects.GOLDEN_CONFETTI, 'confetti');
-          this.audio.sfx('corn');
+          this.audio.sfx(v.type === 'goldenCorn' ? 'goldenCorn' : 'corn');
         }
         if (v.type === 'shield') {
           p.shield = GB.Motion.SHIELD_DURATION;
@@ -369,7 +388,7 @@ GB.Game = class BarnyardBreakout {
         }
         if (v.type === 'magnet') {
           p.magnet = GB.C.MAGNET_DURATION;
-          this.audio.sfx('gobble');
+          this.audio.sfx('magnet');
           GB.Particles.popup(this, GB.C.PLAYER_X, p.y - GB.Layout.POWERUP_POPUP_Y, 'CORN COMET!', '#a8e9e5', 27);
         }
       }
@@ -439,6 +458,7 @@ GB.Game = class BarnyardBreakout {
     const controls = this.controls();
     this.pendingJump = this.pendingJump || controls.jump;
     this.pendingDecoy = this.pendingDecoy || controls.decoy;
+    this.audio.setIntensity(this.farmer.gap < GB.C.MUSIC_INTENSE_GAP && this.farmer.stun <= 0);
     this.acc += dt;
     while (this.acc >= GB.C.FIXED) {
       this.step(GB.C.FIXED, {
@@ -522,11 +542,16 @@ GB.Game = class BarnyardBreakout {
       GB.Particles.draw(c, this);
       // Directional chase typography floats in the negative space above the farmer.
       if (this.farmer.stun <= 0) {
-        const shoutX = this.shot === 'play1' ? 145 : Math.max(140, fx + 20);
+        const line = this.farmerLine();
+        c.font = '900 16px "Trebuchet MS", system-ui, sans-serif';
+        const measured = c.measureText(line);
+        const half = measured && typeof measured.width === 'number' ? measured.width / 2 : line.length * 5;
+        const baseX = this.shot === 'play1' ? 145 : Math.max(140, fx + 20);
+        const shoutX = GB.clamp(baseX, half + 8, GB.C.W - half - 8);
         const shoutY = this.shot === 'play1' ? 345 : 254;
-        A.text(c, this.farmer.gap < 110 ? 'DINNER IS SERVED!' : 'COME BACK, ENTRÉE!', shoutX, shoutY,
-          16, '#fff0c6', 'center', 4);
+        A.text(c, line, shoutX, shoutY, 16, '#fff0c6', 'center', 4);
       }
+      A.text(c, '“' + this.turkeyLine() + '”', GB.C.PLAYER_X, this.player.y - 132, 13, '#ffe9c1', 'center', 3);
     }
     A.foreground(c, this);
     c.restore();

@@ -53,7 +53,9 @@ A run takes about 2½ minutes. Keep five feathers intact, collect corn, build a 
 
 Jump presses have a 0.12-second landing buffer and 0.08 seconds of coyote time after leaving the ground. Rolling pumpkins, fence gaps, ovens and vents call for a jump; flying and swinging knives call for a slide. A pumpkin shield absorbs one hit and pie grants four seconds of speed. Hazards touched during damage invulnerability do not earn clean escapes or increase the combo. Audio starts on the first input; switching windows pauses play.
 
-Winning with all five lives kept earns LEGENDARY. A flawless win with at least 95,000 points in at most 140 seconds earns MYTHIC GOBBLER. Wins with any lives lost earn FREE-RANGE HERO, even if checkpoints restore the missing feathers. A loss earns DINNER DODGER.
+Winning with all five lives kept earns LEGENDARY. A flawless win with at least 95,000 points in at most 140 seconds earns MYTHIC GOBBLER. Wins with any lives lost earn FREE-RANGE HERO, even if checkpoints restore the missing feathers. A loss earns DINNER DODGER. Every escape also earns a medal from the final score: GOLD at 90,000, SILVER at 70,000 and BRONZE at 50,000. The end screen reports corn collected, close shaves, perfect slides and total time, and the best score is kept in memory across runs and shown on the title and end screens.
+
+The barn-folk music follows the chase: it quickens and thickens when Farmer Bramble closes within 11 metres and relaxes when he is stunned. Scarecrows rustle, pumpkin carts rumble, boiling pots bubble, oven doors slam, the corn magnet hums, golden corn chimes, buckets clatter, the wheelbarrow rattles and the sunrise dash plays a fanfare. Farmer Bramble and Gobbleston trade rotating taunts and quips while you run; the pause menu lists every control and the current sound state.
 
 ## Architecture
 
@@ -63,17 +65,17 @@ The twelve classic scripts load in dependency order under `window.GB`.
 - `game/src/config.js`: frozen tuning groups, scene names, palette and clamp/interpolation helpers.
 - `game/src/rng.js`: independent reproducible random streams for course generation and effects.
 - `game/src/input.js`: keyboard and pointer listeners, held keys and consumable input edges.
-- `game/src/audio.js`: WebAudio sound synthesis and the barn-folk music sequencer.
+- `game/src/audio.js`: WebAudio sound synthesis and the barn-folk music sequencer. Music intensity follows the farmer gap and stun state; scarecrow, cart, pot, door, magnet, golden corn, bucket, wheelbarrow and finale each have a distinct synthesized effect.
 - `game/src/art.js`: Canvas primitives, procedural scenery, actors, hazards and collectibles.
 - `game/src/entities.js`: factories for player, farmer, hazards, pickups and corn decoys.
-- `game/src/level.js`: seeded obstacle selection, course generation and checkpoint set-pieces.
+- `game/src/level.js`: seeded obstacle selection, course generation and checkpoint set-pieces. FARMER_LINES and TURKEY_LINES are the rotating chase banter pools; SET_PIECES names each set-piece sound.
 - `game/src/physics.js`: jump/flap/slide motion, shared hitbox geometry, proximity and damage rules.
 - `game/src/particles.js`: bounded weather, action fragments, boost trails and popup lifetimes.
-- `game/src/ui.js`: title, chase HUD, pause overlay, ranks and both comic endings.
-- `game/src/game.js`: scene transitions, fixed-step chase simulation, pilot and showcase composition.
+- `game/src/ui.js`: title, chase HUD, pause overlay, ranks, medals, end-screen stats panel and both comic endings.
+- `game/src/game.js`: scene transitions, fixed-step chase simulation, pilot and showcase composition. Tracks corn collected and the in-memory best score; drives music intensity and rotating dialogue from the run clock.
 - `game/src/main.js`: classic-script boot, optional seed and `?shot=title|play1|play2|end` staging.
 - `tools/`: rules simulation, browser QA, shot capture/manifest and package validation utilities.
-- `tests/`: collision/damage, five-seed pilot and idle-capture regression suites with a combined runner.
+- `tests/`: collision/damage, five-seed pilot, idle-capture and Phase E regression suites with a combined runner.
 - `screenshots/`: four coordinator-managed Chromium captures used by the entry dossier.
 - `main.ts`: reproducible entry packaging through the competition kit.
 - `serve.ts`: static local server for development and browser QA.

@@ -41,6 +41,8 @@ GB.UI = {
     A.box(c, 65, 488 + pulse, 356, 64, 12, '#ffd477', '#fff0ba', 2);
     A.text(c, 'LET’S GET BASTED.  →', 243, 528 + pulse, 22, '#24363c', 'center');
     A.text(c, 'SPACE / ENTER / CLICK TO RUN', 243, 579, 12, '#ead2a7', 'center');
+    if (s.bestScore > 0)
+      A.text(c, 'BEST: ' + s.bestScore.toLocaleString(), 243, 606, 13, '#ffd27c', 'center');
     this.key(c, 'SPACE', 66, 629, 70);
     A.text(c, 'jump + flap', 147, 650, 15, '#efdfba');
     this.key(c, '↓', 289, 629, 34);
@@ -139,17 +141,30 @@ GB.UI = {
       c.restore();
     }
   },
-  /** Show the resume and restart controls over a frozen run. */
+  /** Show every control and the current mute state over a frozen run. */
   pause(c, s) {
-    const A = GB.Art;
+    const A = GB.Art, P = GB.P;
     c.fillStyle = '#0c2437bb';
     c.fillRect(0, 0, 1280, 720);
-    A.box(c, 365, 191, 550, 326, 24, '#17343c', '#f4d48f', 3);
-    this.label(c, 'A MOMENT TO MARINATE', 469, 245, '#e9be76', 13);
-    A.text(c, 'ON THE LAM.', 640, 321, 58, '#fff0c4', 'center');
-    A.text(c, 'P / ESC / CLICK  ·  RESUME', 640, 383, 20, '#ffd27c', 'center');
-    A.text(c, 'R  RESTART     M  ' + (s.audio.muted ? 'UNMUTE' : 'MUTE'), 640, 432, 15, '#bdcbb5', 'center');
-    A.text(c, 'Your dinner reservation can wait.', 640, 480, 15, '#d6c8a7', 'center');
+    A.box(c, 365, 130, 550, 460, 24, '#17343c', '#f4d48f', 3);
+    this.label(c, 'A MOMENT TO MARINATE', 469, 184, '#e9be76', 13);
+    A.text(c, 'ON THE LAM.', 640, 258, 58, '#fff0c4', 'center');
+    const rows = [
+      ['SPACE / ↑', 'JUMP · FLAP · GLIDE'],
+      ['↓', 'SLIDE / DIVE'],
+      ['X / CLICK', 'CORN DECOY'],
+      ['P / ESC', 'RESUME'],
+      ['R', 'RESTART'],
+      ['M', 'MUTE / UNMUTE']
+    ];
+    rows.forEach((row, i) => {
+      const y = 308 + i * 34;
+      this.key(c, row[0], 420, y - 21, row[0].length > 3 ? 110 : 45);
+      A.text(c, row[1], 550, y, 16, '#efdfba');
+    });
+    A.text(c, 'SOUND: ' + (s.audio.muted ? 'OFF' : 'ON'), 640, 528, 20,
+      s.audio.muted ? '#ff9a76' : P.mint, 'center');
+    A.text(c, 'Your dinner reservation can wait.', 640, 562, 15, '#d6c8a7', 'center');
   },
   /** Restored checkpoint feathers do not turn a damaged run into a flawless escape. */
   rank(s) {
@@ -159,6 +174,23 @@ GB.UI = {
     if (flawless && s.score >= GB.C.MYTHIC_SCORE && s.elapsed <= GB.C.MYTHIC_TIME)
       return 'MYTHIC GOBBLER';
     return flawless ? 'LEGENDARY' : 'FREE-RANGE HERO';
+  },
+  /** Performance medal from the final score; a loss earns none. */
+  medal(s) {
+    if (s.mode !== 'escaped')
+      return '—';
+    if (s.score >= GB.C.MEDAL_GOLD_SCORE)
+      return 'GOLD';
+    if (s.score >= GB.C.MEDAL_SILVER_SCORE)
+      return 'SILVER';
+    if (s.score >= GB.C.MEDAL_BRONZE_SCORE)
+      return 'BRONZE';
+    return '—';
+  },
+  /** Format elapsed seconds as minutes:seconds for the stats panel. */
+  formatTime(seconds) {
+    const total = Math.floor(seconds), m = Math.floor(total / 60), sec = total % 60;
+    return m + ':' + String(sec).padStart(2, '0');
   },
   /** Comic caught platter or an expansive sunrise escape ending. */
   end(c, s) {
@@ -223,22 +255,38 @@ GB.UI = {
       22, '#ffe7bf');
     A.text(c, win ? 'The only thing getting roasted is the farmer.' : 'No turkeys were harmed. Just your pride.',
       67, 347, 19, '#dbd5b5');
-    A.box(c, 65, 386, 547, 123, 16, '#14323be8', '#f5d49366', 1.5);
-    this.label(c, 'FINAL ESCAPE SCORE', 88, 416, '#cecca9', 11);
-    A.text(c, Math.floor(s.score).toLocaleString(), 86, 477, 52, '#ffe0a0');
-    this.label(c, 'YOUR RANK', 386, 418, '#cecca9', 11);
+    A.box(c, 65, 372, 547, 128, 16, '#14323be8', '#f5d49366', 1.5);
+    this.label(c, 'FINAL ESCAPE SCORE', 88, 402, '#cecca9', 11);
+    A.text(c, Math.floor(s.score).toLocaleString(), 86, 462, 50, '#ffe0a0');
+    A.text(c, 'BEST: ' + s.bestScore.toLocaleString(), 88, 490, 13, '#ffd27c');
+    this.label(c, 'YOUR RANK', 386, 404, '#cecca9', 11);
     const rank = this.rank(s);
-    A.text(c, rank, 387, 454, rank === 'LEGENDARY' || rank === 'DINNER DODGER' ? 23 : 16, P.mint);
-    A.text(c, win ? '100% FREE RANGE' : Math.floor(s.distance / GB.C.FINISH * 100) + '% OF THE WAY HOME', 387, 480,
+    A.text(c, rank, 387, 440, rank === 'LEGENDARY' || rank === 'DINNER DODGER' ? 23 : 16, P.mint);
+    A.text(c, win ? '100% FREE RANGE' : Math.floor(s.distance / GB.C.FINISH * 100) + '% OF THE WAY HOME', 387, 466,
       12, '#f1d8ae');
-    A.box(c, 65, 548, 416, 63, 12, P.gold, '#fff0bb', 2);
-    A.text(c, 'R / SPACE / CLICK  ·  RUN AGAIN', 273, 588, 19, P.ink, 'center');
+    // Run stats panel: corn, near misses, perfect slides, time and the earned medal.
+    A.box(c, 65, 510, 547, 72, 14, '#14323be8', '#f5d49366', 1.5);
+    const medal = this.medal(s);
+    const medalColor = medal === 'GOLD' ? '#ffd269' : medal === 'SILVER' ? '#dfe6ea' :
+      medal === 'BRONZE' ? '#e0a070' : '#8a9a92';
+    const stats = [
+      ['CORN', String(s.corn)],
+      ['CLOSE SHAVES', String(s.nearMisses)],
+      ['PERFECT SLIDES', String(s.perfectSlides)],
+      ['TIME', this.formatTime(s.elapsed)],
+      ['MEDAL', medal]
+    ];
+    stats.forEach((stat, i) => {
+      const x = 88 + i * 106;
+      this.label(c, stat[0], x, 534, '#cecca9', 10);
+      A.text(c, stat[1], x, 568, 19, stat[0] === 'MEDAL' ? medalColor : '#ffe0a0');
+    });
+    A.box(c, 65, 596, 416, 58, 12, P.gold, '#fff0bb', 2);
+    A.text(c, 'R / SPACE / CLICK  ·  RUN AGAIN', 273, 632, 19, P.ink, 'center');
     if (win) {
-      A.box(c, 502, 548, 350, 63, 12, '#173942', '#f5d493', 2);
-      A.text(c, 'H  ·  RUN AGAIN - HARDER', 677, 588, 18, P.cream, 'center');
+      A.box(c, 502, 596, 350, 58, 12, '#173942', '#f5d493', 2);
+      A.text(c, 'H  ·  RUN AGAIN - HARDER', 677, 632, 18, P.cream, 'center');
     }
-    A.text(c, 'CLOSE SHAVES  ' + s.nearMisses + '   ·   PERFECT SLIDES  ' + s.perfectSlides, 67, 674,
-      13, '#f2d8ab');
-    A.text(c, 'A fresh run. The same terrible dinner plans.', 68, 643, 15, '#e1dec1');
+    A.text(c, 'A fresh run. The same terrible dinner plans.', 68, 682, 15, '#e1dec1');
   }
 };
