@@ -1,5 +1,8 @@
 // Procedural storybook scenery, parallax architecture, props and shared vector primitives.
 'use strict';
+const HUD_DECOY_CARD_LEFT = 990;
+const HAZARD_PROMPT_HALF_WIDTH = 35;
+const HAZARD_PROMPT_CARD_GAP = 10;
 GB.Art = {
     /** Draw a rounded path, optionally filling and outlining it. */
     box(c, x, y, w, h, r, fill, stroke, lw = 2) { c.beginPath(); c.roundRect(x, y, w, h, r); if (fill) {
@@ -165,7 +168,7 @@ GB.Art = {
         this.box(c, x - 132 + i * 135, y - 191, 59, 81, 2, '#597b7d');
         this.line(c, [[x - 103 + i * 135, y - 190], [x - 103 + i * 135, y - 111]], '#e4c28c', 4);
         this.line(c, [[x - 130 + i * 135, y - 150], [x - 75 + i * 135, y - 150]], '#e4c28c', 4);
-    } this.box(c, x + 130, y - 375, 55, 106, 2, '#985941'); this.text(c, 'THE LAST SUPPER', x + 30, y - 32, 19, '#564c3c', 'center'); },
+    } this.box(c, x + 130, y - 375, 55, 106, 2, '#985941'); this.text(c, 'THE LAST SUPPER', x + 30, y - 217, 19, '#564c3c', 'center'); },
     /** Draw a ribbed pumpkin with a curled stem. */
     pumpkin(c, x, y, r = 30) { this.ellipse(c, x, y + 5, r + 5, r * .85, '#7b442e', 0, '#633c2c', 3); for (let i = -1; i <= 1; i++)
         this.ellipse(c, x + i * r * .4, y, r * .5, r * .82, ['#c9632e', '#f39b3c', '#db792f'][i + 1], 0, '#b7602e', 2); this.path(c, [[x - 5, y - r * .75], [x - 9, y - r - 12], [x + 1, y - r - 17], [x + 6, y - r * .74]], '#62754b'); this.line(c, [[x + 2, y - r - 10], [x + 22, y - r - 15], [x + 26, y - r - 5]], '#62754b', 4); },
@@ -372,8 +375,10 @@ GB.Art.hazard = function (c, h, s) {
     }
     if (x > 580 && x < 1230) {
         const label = { pumpkin: 'JUMP', knife: 'SLIDE', swing: 'SLIDE', oven: 'JUMP', vent: 'JUMP', gap: 'JUMP' }[h.type];
-        A.box(c, x - 35, 619, 70, 23, 8, '#152d35b0');
-        A.text(c, label, x, 635, 12, '#eac485', 'center');
+        const overlapsDecoyCard = x + HAZARD_PROMPT_HALF_WIDTH > HUD_DECOY_CARD_LEFT - HAZARD_PROMPT_CARD_GAP;
+        const labelX = overlapsDecoyCard ? HUD_DECOY_CARD_LEFT - HAZARD_PROMPT_HALF_WIDTH - HAZARD_PROMPT_CARD_GAP : x;
+        A.box(c, labelX - HAZARD_PROMPT_HALF_WIDTH, 619, HAZARD_PROMPT_HALF_WIDTH * 2, 23, 8, '#152d35b0');
+        A.text(c, label, labelX, 635, 12, '#eac485', 'center');
     }
 };
 GB.Art.pickup = function (c, p, s) { const x = p.x - s.distance + GB.C.PLAYER_X, y = p.y + Math.sin(s.time * 4 + p.x) * 4; const glow = c.createRadialGradient(x, y, 1, x, y, 36); glow.addColorStop(0, p.type === 'corn' ? '#ffdf7950' : '#ade4b750'); glow.addColorStop(1, '#ffdf7900'); c.fillStyle = glow; c.fillRect(x - 36, y - 36, 72, 72); if (p.type === 'corn')

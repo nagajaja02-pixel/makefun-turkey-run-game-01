@@ -1,53 +1,71 @@
 {
-  "status": "partially_verified",
-  "browser": {
-    "status": "blocked",
-    "captureAttempted": true,
-    "integrationAttempted": true,
-    "error": "Chromium sandbox_host_linux.cc(41): shutdown: Operation not permitted (1)",
-    "consoleErrors": "unverified",
-    "runtimeRequests": "unverified",
-    "webAudio": "unverified",
-    "hiDpi": "unverified"
+  "shots": [
+    {
+      "shot": "title",
+      "mode": "title",
+      "distance": 720,
+      "lives": 5,
+      "time": 0
+    },
+    {
+      "shot": "play1",
+      "mode": "play",
+      "distance": 6016.270682144223,
+      "lives": 5,
+      "time": 15.708333333333082
+    },
+    {
+      "shot": "play2",
+      "mode": "play",
+      "distance": 45338.88958757635,
+      "lives": 5,
+      "time": 108.95000000003277
+    },
+    {
+      "shot": "end",
+      "mode": "escaped",
+      "distance": 60002.1980413097,
+      "lives": 5,
+      "time": 141.09166666670268
+    }
+  ],
+  "controls": {
+    "start": true,
+    "jump": true,
+    "flap": true,
+    "slide": true,
+    "mouseDecoy": true,
+    "keyboardDecoy": true,
+    "pause": true,
+    "resume": true,
+    "restart": true,
+    "mute": true
   },
-  "developmentServer": {
-    "status": "blocked",
-    "error": "listen EPERM 127.0.0.1:8080"
+  "network": {
+    "errors": [],
+    "nonLocalRequests": []
   },
-  "screenshots": {
-    "status": "provisional_source_renders",
-    "method": "Real drawing code \u2192 Canvas-command recorder \u2192 librsvg/Cairo, no image editing",
-    "report": "source-render-report.json",
-    "canonicalCapture": "tools/capture-shots.mjs"
-  },
-  "simulation": {
-    "status": "pass",
-    "report": "simulation-report.json",
-    "seeds": [
-      271128,
-      1,
-      42,
-      123,
-      2026
+  "run": {
+    "mode": "escaped",
+    "seconds": 141.09166666670268,
+    "lives": 5,
+    "score": 99603.73333332482,
+    "distance": 60002.1980413097,
+    "checkpoints": [
+      {
+        "biome": 1,
+        "lives": 5
+      },
+      {
+        "biome": 2,
+        "lives": 5
+      }
     ],
-    "durationSeconds": [
-      141.09166666670268,
-      141.54166666670227
-    ],
-    "controls": "pass in inert host"
+    "steps": 16931
   },
-  "package": {
-    "status": "pass",
-    "report": "package-report.json"
-  },
-  "kitCheck": {
-    "status": "blocked",
-    "exitCode": 1,
-    "error": "makefun check: git -C: spawnSync git EPERM"
-  },
-  "commit": {
-    "status": "blocked",
-    "sha": null,
-    "error": ".git/index.lock: Read-only file system"
+  "caught": {
+    "mode": "caught",
+    "seconds": 21.34999999999943,
+    "lives": 1
   }
 }

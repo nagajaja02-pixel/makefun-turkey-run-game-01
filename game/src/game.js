@@ -1,5 +1,9 @@
 // Deterministic chase state machine, fixed-step simulation and layered canvas composition.
 'use strict';
+const PLAY1_SHOWCASE_OVEN_X = 6000;
+const PLAY1_OVEN_JUMP_LOOKAHEAD = .85;
+const PLAY1_OVEN_FLAP_WINDOW = 450;
+const PLAY1_SHOT_DISTANCE = 6015;
 GB.Game = class BarnyardBreakout {
     /** Connect canvas, input and audio, then prepare the title. */
     constructor(canvas) { this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.audio = new GB.Audio(); this.input = new GB.Input(canvas, this.audio); this.seed = GB.C.SEED; this.frames = 0; this.last = 0; this.acc = 0; this.shot = null; this.pendingJump = false; this.pendingDecoy = false; this.reset('title'); this.resize(); window.addEventListener('resize', () => this.resize()); this.frame = this.frame.bind(this); }
@@ -16,13 +20,16 @@ GB.Game = class BarnyardBreakout {
     /** User controls are shared by real play and deterministic screenshot pilots. */
     controls() { return { jump: this.input.press('Space', 'ArrowUp'), hold: this.input.down('Space', 'ArrowUp'), duck: this.input.down('ArrowDown'), decoy: this.input.press('KeyX') || this.input.click() }; }
     /** Look ahead at the same public obstacle geometry a player can see. */
-    pilot() { const speed = this.speed(), h = this.hazards.find(h => !h.passed && h.x > this.distance - 80), p = this.player; let jump = false, duck = false; if (h) {
+    pilot(shot = null) { const speed = this.speed(), h = this.hazards.find(h => !h.passed && h.x > this.distance - 80), p = this.player; let jump = false, duck = false; if (h) {
         const dx = h.x - this.distance;
+        const showcaseOvenJump = shot === 'play1' && h.type === 'oven' && h.x === PLAY1_SHOWCASE_OVEN_X;
         if (h.type === 'knife' || h.type === 'swing')
             duck = dx < 210 && dx > -110;
         else {
-            const approach = h.type === 'oven' ? speed * .66 : speed * .43;
+            const approach = h.type === 'oven' ? speed * (showcaseOvenJump ? PLAY1_OVEN_JUMP_LOOKAHEAD : .66) : speed * .43;
             if (dx < approach && dx > 30 && p.grounded)
+                jump = true;
+            if (showcaseOvenJump && !p.grounded && !p.flapped && p.vy >= 0 && dx < PLAY1_OVEN_FLAP_WINDOW && dx > 0)
                 jump = true;
         }
     } return { jump, hold: !duck, duck, decoy: this.cooldown <= 0 && this.farmer.gap < 210 }; }
@@ -213,7 +220,6 @@ GB.Game = class BarnyardBreakout {
         c.translate(0, -this.camY);
         A.background(c, this);
         if (this.mode === 'title') {
-            A.farmer(c, 745, 580, this.time, false, 0, .93);
             A.oven(c, 1204, 583, this.time, true, .9);
             A.knife(c, 1192, 378, -.55);
             for (let i = 0; i < 5; i++)
@@ -271,10 +277,10 @@ GB.Game = class BarnyardBreakout {
             this.distance = 720;
         }
         else {
-            const target = name === 'play1' ? 5880 : name === 'play2' ? 45090 : GB.C.FINISH;
+            const target = name === 'play1' ? PLAY1_SHOT_DISTANCE : name === 'play2' ? 45090 : GB.C.FINISH;
             let steps = 0;
             while (this.mode === 'play' && this.distance < target && steps++ < 26000)
-                this.step(GB.C.FIXED, this.pilot());
+                this.step(GB.C.FIXED, this.pilot(name));
             if (name === 'play2' && this.mode === 'play') { // Capture the actual decoy moment, just before it reaches its target.
                 this.cooldown = 0;
                 GB.Entities.decoy(this);

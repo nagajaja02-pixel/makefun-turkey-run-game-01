@@ -42,6 +42,10 @@ GB.UI = {
         c.rotate(-.06);
         A.turkey(c, 0, 0, 2.17, { time: t, air: true });
         c.restore();
+        c.save();
+        c.filter = 'brightness(1.35) saturate(1.2)';
+        A.farmer(c, 690, 580, t, false, 0, 1.15);
+        c.restore();
         A.text(c, '“I have other', 1042, 151, 21, '#fff0c7', 'center', 4);
         A.text(c, 'dinner plans.”', 1051, 179, 21, '#fff0c7', 'center', 4);
         A.line(c, [[1000, 191], [981, 233]], '#ffdd9d', 2);
@@ -58,7 +62,8 @@ GB.UI = {
         A.text(c, String(Math.floor(s.score)).padStart(6, '0'), 43, 96, 44, '#ffe0a0');
         A.box(c, 298, 23, 606, 96, 15, '#102b34ec', '#f5d49355', 1.5);
         this.label(c, 'FREEDOM GATE', 319, 49, '#d7c9a5', 11);
-        A.text(c, Math.max(0, Math.ceil((C.FINISH - s.distance) / 10)).toLocaleString() + ' m', 882, 52, 21, '#fff0c7', 'right');
+        const metersToGate = Math.max(0, Math.ceil((C.FINISH - s.distance) / 10)).toLocaleString();
+        A.text(c, metersToGate + ' m to gate', 882, 52, 20, '#fff0c7', 'right');
         A.box(c, 320, 70, 559, 14, 7, '#40534f');
         const prog = GB.clamp(s.distance / C.FINISH, 0, 1);
         A.box(c, 320, 70, Math.max(15, 559 * prog), 14, 7, '#eab45b');
@@ -80,7 +85,7 @@ GB.UI = {
         }
         this.label(c, '0' + (s.biome + 1) + ' / ' + GB.Level.names[s.biome], 30, 151, '#fff0c9', 16);
         A.text(c, GB.Level.subtitles[s.biome], 31, 174, 13, '#f3d9a9');
-        // Lower-left pursuer warning and a radial decoy meter keep both resources visible.
+        // Lower-left pursuer warning and the decoy card keep both resources visible.
         A.box(c, 27, 651, 282, 48, 11, '#102b34ee', '#e7bc7755', 1);
         A.text(c, s.farmer.stun > 0 ? 'FARMER: SEEING STARS' : 'FARMER ON YOUR TAIL', 43, 672, 11, s.farmer.stun > 0 ? P.mint : P.gold);
         const gap = Math.round(s.farmer.gap / 10);
@@ -88,15 +93,6 @@ GB.UI = {
         A.box(c, 44, 682, 165, 5, 2, '#45564f');
         A.box(c, 44, 682, Math.max(2, 165 * s.farmer.gap / 280), 5, 2, s.farmer.stun > 0 ? P.mint : s.farmer.gap < 110 ? '#e86646' : '#d5ae65');
         A.box(c, 990, 626, 264, 73, 13, '#102b34ee', '#e7bc7755', 1);
-        c.beginPath();
-        c.arc(1029, 662, 24, -Math.PI / 2, Math.PI * 1.5);
-        c.strokeStyle = '#4e5b50';
-        c.lineWidth = 5;
-        c.stroke();
-        c.beginPath();
-        c.arc(1029, 662, 24, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - s.cooldown / C.DECOY_CD));
-        c.strokeStyle = s.cooldown <= 0 ? P.gold : '#96bca4';
-        c.stroke();
         A.corn(c, 1029, 661, .57);
         A.text(c, s.cooldown <= 0 ? 'CORN DECOY' : 'RELOADING…', 1068, 654, 15, s.cooldown <= 0 ? P.gold : '#c7cbb0');
         A.text(c, s.cooldown <= 0 ? 'CLICK / X  ·  THROW' : s.cooldown.toFixed(1) + 's  ·  MAKE IT COUNT', 1068, 679, 12, '#e0d4af');
@@ -104,7 +100,7 @@ GB.UI = {
             A.text(c, '×' + s.combo, 1228, 176, 44, P.gold, 'right', 4);
             A.text(c, 'GOBBLE COMBO', 1226, 195, 11, P.cream, 'right', 3);
         }
-        A.text(c, 'SPACE  JUMP / FLAP     ↓  SLIDE     X  DECOY     P  PAUSE     M  MUTE', 650, 693, 11, '#e1c69c', 'center', 3);
+        A.text(c, 'SPACE  JUMP / FLAP     ↓  SLIDE     X  DECOY     P  PAUSE     M  MUTE', 650, 693, 14, '#fff0c4', 'center', 5);
         if (s.eventTime > 0) {
             A.box(c, 372, 203, 536, 48, 24, '#162f39e6', '#f7d894', 2);
             A.text(c, s.event, 640, 234, 19, P.gold, 'center');
@@ -146,7 +142,7 @@ GB.UI = {
             A.path(c, [[0, 590], [280, 473], [610, 556], [920, 448], [1280, 493], [1280, 720], [0, 720]], '#617b68');
             A.path(c, [[0, 706], [260, 619], [615, 645], [907, 499], [1100, 519], [1280, 603], [1280, 720]], '#284c47');
             A.turkey(c, 910, 523, 1.8, { time: s.time, air: true });
-            A.gate(c, 1170);
+            A.gate(c, 1080);
         }
         else {
             A.ellipse(c, 956, 540, 215, 44, '#9d64504d');
@@ -155,6 +151,16 @@ GB.UI = {
             A.turkey(c, 938, 493, 1.5, { time: 0, duck: true });
             A.text(c, 'I asked for a TABLE,', 960, 275, 22, '#ffe9c1', 'center', 4);
             A.text(c, 'not to BE the table.', 960, 307, 22, '#ffe9c1', 'center', 4);
+        }
+        if (win) {
+            for (let i = 0; i < 55; i++) {
+                const x = (i * 191 + Math.sin(i) * 50) % 1280, y = (i * 83 + s.time * (12 + i % 5 * 6)) % 740 - 20;
+                c.save();
+                c.translate(x, y);
+                c.rotate(i + s.time);
+                A.box(c, -3, -5, 6, 11, 1, ['#ffd97e', '#e98c5f', '#a5dac0', '#fff0c4'][i % 4]);
+                c.restore();
+            }
         }
         A.vignette(c);
         this.label(c, win ? 'AGAINST ALL CULINARY ODDS' : 'AN UNFORTUNATE RESERVATION', 66, 81, P.gold, 13);
@@ -171,15 +177,5 @@ GB.UI = {
         A.box(c, 65, 548, 416, 63, 12, P.gold, '#fff0bb', 2);
         A.text(c, 'R / SPACE / CLICK  ·  RUN AGAIN', 273, 588, 19, P.ink, 'center');
         A.text(c, 'A fresh run. The same terrible dinner plans.', 68, 643, 15, '#e1dec1');
-        if (win) {
-            for (let i = 0; i < 55; i++) {
-                const x = (i * 191 + Math.sin(i) * 50) % 1280, y = (i * 83 + s.time * (12 + i % 5 * 6)) % 740 - 20;
-                c.save();
-                c.translate(x, y);
-                c.rotate(i + s.time);
-                A.box(c, -3, -5, 6, 11, 1, ['#ffd97e', '#e98c5f', '#a5dac0', '#fff0c4'][i % 4]);
-                c.restore();
-            }
-        }
     }
 };
