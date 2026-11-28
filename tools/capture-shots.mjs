@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 import { readFile, mkdir, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 const root = new URL('../', import.meta.url);
-const shots = JSON.parse(await readFile(new URL('shots.json', root), 'utf8'));
+const shots = JSON.parse(await readFile(new URL('shots.json', import.meta.url), 'utf8'));
 await mkdir(new URL('screenshots/', root), { recursive: true });
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });

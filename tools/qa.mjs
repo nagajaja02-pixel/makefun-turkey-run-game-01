@@ -77,7 +77,7 @@ report.caught = await page.evaluate(() => { game.reset('play'); let n = 0; while
 assert.equal(report.caught.mode, 'caught');
 await page.screenshot({ path: '/tmp/gobbleston-caught.png' });
 // Decode JPEG SOF headers locally: HTTP pages intentionally cannot read file: resources.
-for (const shot of JSON.parse(await readFile(new URL('shots.json', root), 'utf8'))) {
+for (const shot of JSON.parse(await readFile(new URL('shots.json', import.meta.url), 'utf8'))) {
     const data = await readFile(new URL('screenshots/' + shot.name, root));
     assert.ok(data.length <= 262144);
     let dimensions;
