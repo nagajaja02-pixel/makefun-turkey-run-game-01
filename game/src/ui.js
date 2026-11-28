@@ -1,0 +1,185 @@
+// Large, high-contrast title, chase HUD, pause menu and comic endings.
+'use strict';
+GB.UI = {
+    /** A small uppercase label with generous tracking supplied by canvas. */
+    label(c, text, x, y, color = GB.P.gold, size = 13) { c.save(); c.letterSpacing = '2px'; GB.Art.text(c, text, x, y, size, color); c.restore(); },
+    /** Draw a compact capsule badge. */
+    pill(c, text, x, y, w, fill = GB.P.ink, color = GB.P.cream) { GB.Art.box(c, x, y, w, 32, 16, fill); GB.Art.text(c, text, x + w / 2, y + 22, 13, color, 'center'); },
+    /** Draw a readable keyboard keycap. */
+    key(c, text, x, y, w = 45) { GB.Art.box(c, x, y, w, 30, 6, '#fff0c4', '#b99f78', 2); GB.Art.text(c, text, x + w / 2, y + 21, 14, '#193039', 'center'); },
+    /** Main menu: a live chase vignette with a typographic storybook cover. */
+    title(c, s) {
+        const A = GB.Art, P = GB.P, t = s.time;
+        const fade = c.createLinearGradient(0, 0, 1060, 0);
+        fade.addColorStop(0, '#102d36f5');
+        fade.addColorStop(.58, '#15333be8');
+        fade.addColorStop(1, '#16323900');
+        c.fillStyle = fade;
+        c.fillRect(0, 0, 1100, 720);
+        this.label(c, 'A FLIGHTLESS FUGITIVE. AN UNREASONABLE APPETITE.', 65, 71, '#e2bd82', 12);
+        A.line(c, [[66, 90], [530, 90]], '#a7a27c55', 1);
+        A.text(c, 'GOBBLESTON’S', 62, 155, 39, P.gold);
+        A.text(c, 'GREAT BARNYARD', 59, 229, 57, P.cream);
+        A.text(c, 'BREAKOUT', 55, 330, 99, P.cream);
+        A.text(c, 'BREAKOUT', 58, 326, 99, '#ffd283');
+        this.pill(c, 'NO TURKEY LEFT BEHIND', 66, 355, 256, '#c65c3d');
+        A.text(c, 'Thanksgiving is cancelled.', 67, 424, 25, '#fff0ce');
+        A.text(c, 'At least, your part in it is.', 67, 457, 23, '#cfcead');
+        const pulse = Math.sin(t * 3) * 2;
+        A.box(c, 65, 493 + pulse, 356, 64, 12, '#0a1f26', null);
+        A.box(c, 65, 488 + pulse, 356, 64, 12, '#ffd477', '#fff0ba', 2);
+        A.text(c, 'LET’S GET BASTED.  →', 243, 528 + pulse, 22, '#24363c', 'center');
+        A.text(c, 'SPACE / ENTER / CLICK TO RUN', 243, 579, 12, '#ead2a7', 'center');
+        this.key(c, 'SPACE', 66, 629, 70);
+        A.text(c, 'jump + flap', 147, 650, 15, '#efdfba');
+        this.key(c, '↓', 289, 629, 34);
+        A.text(c, 'slide', 334, 650, 15, '#efdfba');
+        this.key(c, 'X', 410, 629, 34);
+        A.text(c, 'corn decoy', 455, 650, 15, '#efdfba');
+        // The hero is a large animated version of the same player renderer.
+        c.save();
+        c.translate(942, 560 + Math.sin(t * 4) * 3);
+        c.rotate(-.06);
+        A.turkey(c, 0, 0, 2.17, { time: t, air: true });
+        c.restore();
+        A.text(c, '“I have other', 1042, 151, 21, '#fff0c7', 'center', 4);
+        A.text(c, 'dinner plans.”', 1051, 179, 21, '#fff0c7', 'center', 4);
+        A.line(c, [[1000, 191], [981, 233]], '#ffdd9d', 2);
+        A.box(c, 809, 614, 387, 50, 9, '#163139e8', '#ddbb7955', 1);
+        this.label(c, '3 BIOMES', 832, 635, '#ffdb8c', 12);
+        A.text(c, 'ONE VERY PERSONAL ESCAPE', 832, 653, 12, '#eddec1');
+        A.text(c, 'M  SOUND ' + (s.audio.muted ? 'OFF' : 'ON') + '   ·   P  PAUSE', 1208, 696, 11, '#c9c9ad', 'right');
+    },
+    /** Top panels show score, five feathers, route progress, pursuer gap and cooldown. */
+    hud(c, s) {
+        const A = GB.Art, P = GB.P, C = GB.C;
+        A.box(c, 25, 23, 254, 96, 15, '#102b34ec', '#f5d49355', 1.5);
+        this.label(c, 'ESCAPE SCORE', 44, 48, '#d5c7a0', 11);
+        A.text(c, String(Math.floor(s.score)).padStart(6, '0'), 43, 96, 44, '#ffe0a0');
+        A.box(c, 298, 23, 606, 96, 15, '#102b34ec', '#f5d49355', 1.5);
+        this.label(c, 'FREEDOM GATE', 319, 49, '#d7c9a5', 11);
+        A.text(c, Math.max(0, Math.ceil((C.FINISH - s.distance) / 10)).toLocaleString() + ' m', 882, 52, 21, '#fff0c7', 'right');
+        A.box(c, 320, 70, 559, 14, 7, '#40534f');
+        const prog = GB.clamp(s.distance / C.FINISH, 0, 1);
+        A.box(c, 320, 70, Math.max(15, 559 * prog), 14, 7, '#eab45b');
+        for (let i = 1; i < 3; i++)
+            A.line(c, [[320 + 559 * i / 3, 70], [320 + 559 * i / 3, 84]], '#a7a47f', 2);
+        A.turkey(c, 320 + 559 * prog, 87, .22, { time: s.time });
+        this.label(c, 'BARN', 320, 104, '#b8c0a6', 9);
+        this.label(c, 'PUMPKIN PATCH', 506, 104, '#b8c0a6', 9);
+        A.text(c, 'KITCHEN → GATE', 880, 104, 10, '#b8c0a6', 'right');
+        A.box(c, 923, 23, 332, 96, 15, '#102b34ec', '#f5d49355', 1.5);
+        this.label(c, 'FEATHERS OF FORTUNE', 944, 48, '#d5c7a0', 11);
+        for (let i = 0; i < C.MAX_LIVES; i++) {
+            c.save();
+            c.translate(960 + i * 44, 81);
+            c.rotate(.43);
+            A.ellipse(c, 0, 0, 8, 19, i < s.lives ? '#ffda86' : '#4a5b55');
+            A.line(c, [[0, -11], [0, 24]], i < s.lives ? '#fff0bc' : '#52615b', 2);
+            c.restore();
+        }
+        this.label(c, '0' + (s.biome + 1) + ' / ' + GB.Level.names[s.biome], 30, 151, '#fff0c9', 16);
+        A.text(c, GB.Level.subtitles[s.biome], 31, 174, 13, '#f3d9a9');
+        // Lower-left pursuer warning and a radial decoy meter keep both resources visible.
+        A.box(c, 27, 651, 282, 48, 11, '#102b34ee', '#e7bc7755', 1);
+        A.text(c, s.farmer.stun > 0 ? 'FARMER: SEEING STARS' : 'FARMER ON YOUR TAIL', 43, 672, 11, s.farmer.stun > 0 ? P.mint : P.gold);
+        const gap = Math.round(s.farmer.gap / 10);
+        A.text(c, gap + ' m', 288, 683, 23, s.farmer.gap < 110 ? '#ff9a76' : P.cream, 'right');
+        A.box(c, 44, 682, 165, 5, 2, '#45564f');
+        A.box(c, 44, 682, Math.max(2, 165 * s.farmer.gap / 280), 5, 2, s.farmer.stun > 0 ? P.mint : s.farmer.gap < 110 ? '#e86646' : '#d5ae65');
+        A.box(c, 990, 626, 264, 73, 13, '#102b34ee', '#e7bc7755', 1);
+        c.beginPath();
+        c.arc(1029, 662, 24, -Math.PI / 2, Math.PI * 1.5);
+        c.strokeStyle = '#4e5b50';
+        c.lineWidth = 5;
+        c.stroke();
+        c.beginPath();
+        c.arc(1029, 662, 24, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - s.cooldown / C.DECOY_CD));
+        c.strokeStyle = s.cooldown <= 0 ? P.gold : '#96bca4';
+        c.stroke();
+        A.corn(c, 1029, 661, .57);
+        A.text(c, s.cooldown <= 0 ? 'CORN DECOY' : 'RELOADING…', 1068, 654, 15, s.cooldown <= 0 ? P.gold : '#c7cbb0');
+        A.text(c, s.cooldown <= 0 ? 'CLICK / X  ·  THROW' : s.cooldown.toFixed(1) + 's  ·  MAKE IT COUNT', 1068, 679, 12, '#e0d4af');
+        if (s.combo > 1) {
+            A.text(c, '×' + s.combo, 1228, 176, 44, P.gold, 'right', 4);
+            A.text(c, 'GOBBLE COMBO', 1226, 195, 11, P.cream, 'right', 3);
+        }
+        A.text(c, 'SPACE  JUMP / FLAP     ↓  SLIDE     X  DECOY     P  PAUSE     M  MUTE', 650, 693, 11, '#e1c69c', 'center', 3);
+        if (s.eventTime > 0) {
+            A.box(c, 372, 203, 536, 48, 24, '#162f39e6', '#f7d894', 2);
+            A.text(c, s.event, 640, 234, 19, P.gold, 'center');
+        }
+        if (s.banner > 0) {
+            c.save();
+            c.globalAlpha = Math.min(1, s.banner);
+            A.text(c, GB.Level.names[s.biome], 640, 331, 48, P.cream, 'center', 7);
+            A.text(c, '+1 FEATHER  ·  KEEP THOSE DRUMSTICKS MOVING', 640, 367, 17, P.gold, 'center', 4);
+            c.restore();
+        }
+    },
+    /** Show the resume and restart controls over a frozen run. */
+    pause(c, s) { const A = GB.Art; c.fillStyle = '#0c2437bb'; c.fillRect(0, 0, 1280, 720); A.box(c, 365, 191, 550, 326, 24, '#17343c', '#f4d48f', 3); this.label(c, 'A MOMENT TO MARINATE', 469, 245, '#e9be76', 13); A.text(c, 'ON THE LAM.', 640, 321, 58, '#fff0c4', 'center'); A.text(c, 'P / ESC / CLICK  ·  RESUME', 640, 383, 20, '#ffd27c', 'center'); A.text(c, 'R  RESTART     M  ' + (s.audio.muted ? 'UNMUTE' : 'MUTE'), 640, 432, 15, '#bdcbb5', 'center'); A.text(c, 'Your dinner reservation can wait.', 640, 480, 15, '#d6c8a7', 'center'); },
+    /** Comic caught platter or an expansive sunrise escape ending. */
+    end(c, s) {
+        const A = GB.Art, P = GB.P, win = s.mode === 'escaped';
+        const g = c.createLinearGradient(0, 0, 0, 720);
+        g.addColorStop(0, win ? '#294e58' : '#243642');
+        g.addColorStop(.65, win ? '#e6aa71' : '#816d66');
+        g.addColorStop(1, '#e5c28a');
+        c.fillStyle = g;
+        c.fillRect(0, 0, 1280, 720);
+        if (win) {
+            const glow = c.createRadialGradient(946, 312, 50, 946, 312, 420);
+            glow.addColorStop(0, '#ffeaba');
+            glow.addColorStop(1, '#f6cf8b00');
+            c.fillStyle = glow;
+            c.fillRect(500, 0, 780, 720);
+            A.ellipse(c, 957, 329, 138, 138, '#ffdf9a');
+            for (let i = 0; i < 10; i++) {
+                c.save();
+                c.globalAlpha = .11;
+                c.translate(957, 329);
+                c.rotate(i * .63);
+                A.path(c, [[0, 0], [680, -65], [680, 65]], '#fff3c8');
+                c.restore();
+            }
+            A.path(c, [[0, 590], [280, 473], [610, 556], [920, 448], [1280, 493], [1280, 720], [0, 720]], '#617b68');
+            A.path(c, [[0, 706], [260, 619], [615, 645], [907, 499], [1100, 519], [1280, 603], [1280, 720]], '#284c47');
+            A.turkey(c, 910, 523, 1.8, { time: s.time, air: true });
+            A.gate(c, 1170);
+        }
+        else {
+            A.ellipse(c, 956, 540, 215, 44, '#9d64504d');
+            A.ellipse(c, 942, 514, 200, 59, '#fff1cd', 0, '#b9c5b2', 5);
+            A.ellipse(c, 942, 513, 174, 42, '#d5d5b9', 0, '#718f85', 3);
+            A.turkey(c, 938, 493, 1.5, { time: 0, duck: true });
+            A.text(c, 'I asked for a TABLE,', 960, 275, 22, '#ffe9c1', 'center', 4);
+            A.text(c, 'not to BE the table.', 960, 307, 22, '#ffe9c1', 'center', 4);
+        }
+        A.vignette(c);
+        this.label(c, win ? 'AGAINST ALL CULINARY ODDS' : 'AN UNFORTUNATE RESERVATION', 66, 81, P.gold, 13);
+        A.text(c, win ? 'FREE-RANGE.' : 'OH, GOBBLES.', 60, 176, 72, P.cream);
+        A.text(c, win ? 'FINALLY.' : 'CAUGHT.', 60, 256, 82, P.gold);
+        A.text(c, win ? 'Gobbleston lives to gobble another day.' : 'You have been gently escorted to dinner.', 67, 313, 22, '#ffe7bf');
+        A.text(c, win ? 'The only thing getting roasted is the farmer.' : 'No turkeys were harmed. Just your pride.', 67, 347, 19, '#dbd5b5');
+        A.box(c, 65, 386, 547, 123, 16, '#14323be8', '#f5d49366', 1.5);
+        this.label(c, 'FINAL ESCAPE SCORE', 88, 416, '#cecca9', 11);
+        A.text(c, Math.floor(s.score).toLocaleString(), 86, 477, 52, '#ffe0a0');
+        this.label(c, 'YOUR RANK', 386, 418, '#cecca9', 11);
+        A.text(c, win ? (s.lives >= 4 ? 'LEGENDARY' : 'FREE-RANGE HERO') : 'DINNER DODGER', 387, 454, win && s.lives < 4 ? 16 : 23, P.mint);
+        A.text(c, win ? '100% FREE RANGE' : Math.floor(s.distance / GB.C.FINISH * 100) + '% OF THE WAY HOME', 387, 480, 12, '#f1d8ae');
+        A.box(c, 65, 548, 416, 63, 12, P.gold, '#fff0bb', 2);
+        A.text(c, 'R / SPACE / CLICK  ·  RUN AGAIN', 273, 588, 19, P.ink, 'center');
+        A.text(c, 'A fresh run. The same terrible dinner plans.', 68, 643, 15, '#e1dec1');
+        if (win) {
+            for (let i = 0; i < 55; i++) {
+                const x = (i * 191 + Math.sin(i) * 50) % 1280, y = (i * 83 + s.time * (12 + i % 5 * 6)) % 740 - 20;
+                c.save();
+                c.translate(x, y);
+                c.rotate(i + s.time);
+                A.box(c, -3, -5, 6, 11, 1, ['#ffd97e', '#e98c5f', '#a5dac0', '#fff0c4'][i % 4]);
+                c.restore();
+            }
+        }
+    }
+};

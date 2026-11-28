@@ -1,0 +1,12 @@
+{
+  "name": "gobbleston-capture-tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "capture": "node capture-shots.mjs",
+    "test": "node qa.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.49.1"
+  }
+}

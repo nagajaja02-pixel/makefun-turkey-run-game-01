@@ -1,0 +1,38 @@
+{
+  "status": "pass",
+  "gameFiles": 13,
+  "gameEntries": 14,
+  "gameBytes": 66928,
+  "classicScripts": 12,
+  "syntax": "pass",
+  "references": "All static script references are inside game/",
+  "networkSourceAudit": "No external URLs, networking APIs or storage APIs; browser request audit blocked",
+  "screenshots": [
+    {
+      "name": "1-title.jpg",
+      "bytes": 117593,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "name": "2-play1.jpg",
+      "bytes": 108312,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "name": "3-play2.jpg",
+      "bytes": 127786,
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "name": "4-end.jpg",
+      "bytes": 100174,
+      "width": 1280,
+      "height": 720
+    }
+  ],
+  "dossierBytes": 674856,
+  "dossierRebuildMatches": true
+}

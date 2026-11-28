@@ -1,0 +1,53 @@
+{
+  "status": "partially_verified",
+  "browser": {
+    "status": "blocked",
+    "captureAttempted": true,
+    "integrationAttempted": true,
+    "error": "Chromium sandbox_host_linux.cc(41): shutdown: Operation not permitted (1)",
+    "consoleErrors": "unverified",
+    "runtimeRequests": "unverified",
+    "webAudio": "unverified",
+    "hiDpi": "unverified"
+  },
+  "developmentServer": {
+    "status": "blocked",
+    "error": "listen EPERM 127.0.0.1:8080"
+  },
+  "screenshots": {
+    "status": "provisional_source_renders",
+    "method": "Real drawing code \u2192 Canvas-command recorder \u2192 librsvg/Cairo, no image editing",
+    "report": "source-render-report.json",
+    "canonicalCapture": "tools/capture-shots.mjs"
+  },
+  "simulation": {
+    "status": "pass",
+    "report": "simulation-report.json",
+    "seeds": [
+      271128,
+      1,
+      42,
+      123,
+      2026
+    ],
+    "durationSeconds": [
+      141.09166666670268,
+      141.54166666670227
+    ],
+    "controls": "pass in inert host"
+  },
+  "package": {
+    "status": "pass",
+    "report": "package-report.json"
+  },
+  "kitCheck": {
+    "status": "blocked",
+    "exitCode": 1,
+    "error": "makefun check: git -C: spawnSync git EPERM"
+  },
+  "commit": {
+    "status": "blocked",
+    "sha": null,
+    "error": ".git/index.lock: Read-only file system"
+  }
+}
