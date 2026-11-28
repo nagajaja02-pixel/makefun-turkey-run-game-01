@@ -100,6 +100,15 @@ GB.Game = class BarnyardBreakout {
     this.nearMisses = 0;
     this.perfectSlides = 0;
     this.corn = 0;
+    this.missions = GB.Level.selectMissions(this.seed).map(m => ({ ...m, progress: 0, done: false }));
+    this.mood = GB.Level.farmerMood(GB.Motion.FARMER_START_GAP);
+    this.decoyStuns = 0;
+    this.goldenCorn = 0;
+    this.shieldPickups = 0;
+    this.magnetPickups = 0;
+    this.piePickups = 0;
+    this.spotlessBiomes = 0;
+    this.biomeStartLivesLost = 0;
     this.bucketTimer = 0;
     this.chaseTimer = 0;
     this.vehicleBreakTimer = 0;
@@ -118,10 +127,29 @@ GB.Game = class BarnyardBreakout {
   announce(text) {
     document.getElementById('status').textContent = text;
   }
-  /** Current farmer taunt, rotating every few seconds without an immediate repeat. */
+  /** Current farmer taunt from the mood pool, rotating without an immediate repeat. */
   farmerLine() {
-    const lines = GB.Level.FARMER_LINES;
+    const lines = GB.Level.FARMER_MOOD_LINES[this.mood] || GB.Level.FARMER_LINES;
     return lines[Math.floor(this.time / GB.C.DIALOGUE_FARMER_INTERVAL) % lines.length];
+  }
+  /** Recompute mission progress from the live counters; award newly finished ones once. */
+  syncMissions(final = false) {
+    if (!this.missions)
+      return;
+    for (const m of this.missions) {
+      const progress = GB.Level.missionProgress(this, m);
+      m.progress = Math.min(m.target, progress);
+      // Feather Keeper only completes on an escape, never mid-run.
+      const completable = m.kind === 'feathers' ? final : true;
+      if (completable && !m.done && progress >= m.target) {
+        m.done = true;
+        m.progress = m.target;
+        this.score += GB.C.MISSION_BONUS;
+        this.audio.sfx('gobble');
+        GB.Particles.popup(this, GB.C.MISSION_POPUP_X, GB.C.MISSION_POPUP_Y,
+          'MISSION COMPLETE!  +' + GB.C.MISSION_BONUS, GB.P.gold, 22);
+      }
+    }
   }
   /** Current turkey quip, rotating on its own slower clock. */
   turkeyLine() {
@@ -132,6 +160,10 @@ GB.Game = class BarnyardBreakout {
   finish(win) {
     if (this.mode !== GB.State.PLAYING)
       return;
+    // The final biome counts as spotless when no damage was taken in it.
+    if (win && this.livesLost === this.biomeStartLivesLost)
+      this.spotlessBiomes++;
+    this.syncMissions(true);
     this.mode = win ? GB.State.ESCAPED : GB.State.CAUGHT;
     this.endTime = 0;
     this.input.clear();
@@ -243,6 +275,7 @@ GB.Game = class BarnyardBreakout {
     }
     if (this.finale)
       f.gap = Math.max(f.gap, finale.gap);
+    this.mood = GB.Level.farmerMood(f.gap);
     f.lunge = GB.lerp(f.lunge, f.gap < GB.Motion.FARMER_LUNGE_GAP ? 1 : 0, worldDt * GB.Motion.FARMER_LUNGE_EASE);
     if (f.gap < GB.Motion.FARMER_CATCH_GAP)
       this.finish(false);
@@ -253,6 +286,7 @@ GB.Game = class BarnyardBreakout {
       d.life -= worldDt;
       if (!d.impacted && d.x < GB.C.PLAYER_X - f.gap + GB.Motion.DECOY_REACH) {
         d.impacted = true;
+        this.decoyStuns++;
         d.life = GB.Motion.DECOY_BOUNCE_LIFE;
         d.vx = GB.Motion.DECOY_BOUNCE_VX;
         d.vy = GB.Motion.DECOY_BOUNCE_VY;
@@ -369,6 +403,8 @@ GB.Game = class BarnyardBreakout {
           const reward = GB.Rewards.CORN * this.combo * multiplier;
           this.score += reward;
           this.corn += multiplier;
+          if (v.type === 'goldenCorn')
+            this.goldenCorn++;
           GB.Particles.popup(this, GB.C.PLAYER_X + GB.Layout.CORN_POPUP_X,
             Math.min(GB.Layout.CORN_POPUP_MAX_Y, p.y - GB.Layout.CORN_POPUP_Y), '+' + reward,
             v.type === 'goldenCorn' ? '#ffe27a' : GB.P.gold, v.type === 'goldenCorn' ? 25 : 19);
@@ -378,16 +414,19 @@ GB.Game = class BarnyardBreakout {
         }
         if (v.type === 'shield') {
           p.shield = GB.Motion.SHIELD_DURATION;
+          this.shieldPickups++;
           this.audio.sfx('corn');
           GB.Particles.popup(this, GB.C.PLAYER_X, p.y - GB.Layout.POWERUP_POPUP_Y, 'PUMPKIN SHIELD!', GB.P.mint, 26);
         }
         if (v.type === 'pie') {
           p.boost = GB.Motion.PIE_DURATION;
+          this.piePickups++;
           this.audio.sfx('gobble');
           GB.Particles.popup(this, GB.C.PLAYER_X, p.y - GB.Layout.POWERUP_POPUP_Y, 'PIE-POWERED!', GB.P.gold, 27);
         }
         if (v.type === 'magnet') {
           p.magnet = GB.C.MAGNET_DURATION;
+          this.magnetPickups++;
           this.audio.sfx('magnet');
           GB.Particles.popup(this, GB.C.PLAYER_X, p.y - GB.Layout.POWERUP_POPUP_Y, 'CORN COMET!', '#a8e9e5', 27);
         }
@@ -404,6 +443,7 @@ GB.Game = class BarnyardBreakout {
     GB.Particles.atmosphere(this, dt);
     GB.Particles.update(this, dt);
     this.camY = GB.lerp(this.camY, (p.y - GB.C.GROUND) * GB.Scene.CAMERA_AIR_TRACK, dt * GB.Scene.CAMERA_AIR_EASE);
+    this.syncMissions();
     if (this.distance >= GB.C.FINISH)
       this.finish(true);
   }
@@ -503,7 +543,7 @@ GB.Game = class BarnyardBreakout {
       if (this.vehicle === 'wheelbarrow' || this.vehicle === 'broken')
         A.wheelbarrow(c, fx + 16, GB.C.GROUND, this.time, this.vehicle === 'broken');
       A.farmer(c, fx, GB.C.GROUND, this.time, this.farmer.stun > 0, this.farmer.lunge, 1,
-        this.farmer.trip, this.vehicle === 'wheelbarrow');
+        this.farmer.trip, this.vehicle === 'wheelbarrow', this.mood);
       if (this.bucketTimer > 0 && this.biome === 1)
         A.bucket(c, fx + 72, GB.C.GROUND, this.time, this.farmer.trip > 0);
       // Only the nearest hazard ahead gets a telegraph label, so two prompts never stack.
@@ -623,6 +663,7 @@ GB.Game = class BarnyardBreakout {
       shield: staging.shield, magnet: staging.magnet || 0, boost: staging.boost, squash: 0, gliding: false
     });
     Object.assign(this.farmer, { gap: staging.gap, lunge: staging.lunge, stun: staging.stun, trip: 0 });
+    this.mood = GB.Level.farmerMood(this.farmer.gap);
     this.hazards = [];
     this.pickups = [];
     if (dawn) {

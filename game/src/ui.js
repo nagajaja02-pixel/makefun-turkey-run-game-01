@@ -105,6 +105,28 @@ GB.UI = {
       GB.Art.text(c, p.label, x + 29, y + 19, 11, '#ffe0a0');
     });
   },
+  /** Compact mission card: three seeded missions with progress ticks, top-right. */
+  missionCard(c, s) {
+    const L = GB.Layout;
+    GB.Art.box(c, L.MISSION_CARD_X, L.MISSION_CARD_Y, L.MISSION_CARD_W, L.MISSION_CARD_H, 10,
+      '#102b34ec', '#f5d49355', 1);
+    this.label(c, 'MISSIONS', L.MISSION_CARD_X + 14, L.MISSION_CARD_Y + 15, '#d5c7a0', 10);
+    s.missions.forEach((m, i) => {
+      const y = L.MISSION_CARD_Y + 33 + i * 22;
+      GB.Art.text(c, m.done ? '✓' : '○', L.MISSION_CARD_X + 14, y, 13, m.done ? GB.P.mint : '#ffe0a0');
+      GB.Art.text(c, m.label, L.MISSION_CARD_X + 34, y, 11, m.done ? GB.P.mint : '#ffe0a0');
+      GB.Art.text(c, m.progress + '/' + m.target, L.MISSION_CARD_X + L.MISSION_CARD_W - 12, y, 11,
+        m.done ? GB.P.mint : '#fff0c7', 'right');
+    });
+  },
+  /** Farmer mood pill: bottom-left, above the pursuer warning. */
+  moodPill(c, s) {
+    const L = GB.Layout, mood = s.mood || 'CALM';
+    const color = mood === 'ENRAGED' ? '#ff9a76' : mood === 'ANGRY' ? '#ffd269' : '#9ee0bd';
+    GB.Art.box(c, L.MOOD_PILL_X, L.MOOD_PILL_Y, L.MOOD_PILL_W, L.MOOD_PILL_H, 9,
+      '#102b34ec', color + '88', 1);
+    GB.Art.text(c, 'MOOD: ' + mood, L.MOOD_PILL_X + 12, L.MOOD_PILL_Y + 20, 12, color);
+  },
   /** Main menu: a live chase vignette with a typographic storybook cover. */
   title(c, s) {
     const A = GB.Art, P = GB.P, t = s.time;
@@ -158,8 +180,8 @@ GB.UI = {
     A.text(c, 'dinner plans.”', 1051, 179, 21, '#fff0c7', 'center', 4);
     A.line(c, [[1000, 191], [981, 233]], '#ffdd9d', 2);
     A.box(c, 809, 614, 387, 50, 9, '#163139e8', '#ddbb7955', 1);
-    this.label(c, '3 BIOMES', 832, 635, '#ffdb8c', 12);
-    A.text(c, 'ONE VERY PERSONAL ESCAPE', 832, 653, 12, '#eddec1');
+    this.label(c, '3 BIOMES · 10 HAZARDS · 3 POWER-UPS', 832, 635, '#ffdb8c', 12);
+    A.text(c, '12 MISSIONS · 3 FARMER MOODS · 19 SOUNDS', 832, 653, 12, '#eddec1');
     // Power-up icons with captions, so the judge sees the systems at a glance.
     const icons = [
       { key: 'shield', label: 'SHIELD', color: '#7fe3f0' },
@@ -207,11 +229,13 @@ GB.UI = {
     }
     const powers = this.activePowers(s);
     this.powerRow(c, powers);
+    this.missionCard(c, s);
     // The biome banner drops below the power-up row while one is showing.
     const shift = powers.length ? GB.Layout.POWER_SHIFT : 0;
     this.label(c, '0' + (s.biome + 1) + ' / ' + GB.Level.BIOMES[s.biome].name, 30, 151 + shift, '#fff0c9', 16);
     A.text(c, GB.Level.BIOMES[s.biome].subtitle, 31, 174 + shift, 13, '#f3d9a9');
     // Lower-left pursuer warning and the decoy card keep both resources visible.
+    this.moodPill(c, s);
     A.box(c, 27, 651, 282, 48, 11, '#102b34ee', '#e7bc7755', 1);
     A.text(c, s.farmer.stun > 0 ? 'FARMER: SEEING STARS' : 'FARMER ON YOUR TAIL', 43, 672, 11, s.farmer.stun > 0 ?
       P.mint : P.gold);
@@ -227,8 +251,8 @@ GB.UI = {
     A.text(c, s.cooldown <= 0 ? 'CLICK / X  ·  THROW' : s.cooldown.toFixed(1) + 's  ·  MAKE IT COUNT', 1068, 679,
       12, '#e0d4af');
     if (s.combo > 1) {
-      A.text(c, '×' + s.combo, 1228, 176, 44, P.gold, 'right', 4);
-      A.text(c, 'GOBBLE COMBO', 1226, 195, 11, P.cream, 'right', 3);
+      A.text(c, '×' + s.combo, 1228, GB.Layout.COMBO_Y, 44, P.gold, 'right', 4);
+      A.text(c, 'GOBBLE COMBO', 1226, GB.Layout.COMBO_LABEL_Y, 11, P.cream, 'right', 3);
     }
     A.text(c, 'SPACE  JUMP / FLAP     ↓  SLIDE     X  DECOY     P  PAUSE     M  MUTE', 650, 693, 14, '#fff0c4',
       'center', 5);
@@ -322,7 +346,7 @@ GB.UI = {
   },
   /** Comic caught platter or an expansive sunrise escape ending. */
   end(c, s) {
-    const A = GB.Art, P = GB.P, win = s.mode === 'escaped';
+    const A = GB.Art, P = GB.P, L = GB.Layout, win = s.mode === 'escaped';
     const g = c.createLinearGradient(0, 0, 0, 720);
     g.addColorStop(0, win ? '#294e58' : '#243642');
     g.addColorStop(.65, win ? '#e6aa71' : '#816d66');
@@ -364,8 +388,9 @@ GB.UI = {
       A.text(c, 'not to BE the table.', 960, 307, 22, '#ffe9c1', 'center', 4);
     }
     if (win) {
-      // Keep confetti off the headline and the stats panel.
-      const clear = [[60, 90, 560, 190], [65, 505, 595, 85]];
+      // Keep confetti off the headline, the stats panel and the mission summary.
+      const clear = [[60, 90, 560, 190], [65, 505, 595, 85],
+        [L.MISSION_SUMMARY_X, L.MISSION_SUMMARY_Y, L.MISSION_SUMMARY_W, L.MISSION_SUMMARY_H]];
       for (let i = 0; i < 55; i++) {
         const x = (i * 191 + Math.sin(i) * 50) % 1280, y = (i * 83 + s.time * (12 + i % 5 * 6)) % 740 - 20;
         if (x < 675 || x < 20 || x > 1260 || y < 22 || y > 695)
@@ -418,6 +443,17 @@ GB.UI = {
       }
       else
         A.text(c, stat[1], x, 568, 19, '#ffe0a0');
+    });
+    // Mission summary with check marks, top-right.
+    A.box(c, L.MISSION_SUMMARY_X, L.MISSION_SUMMARY_Y, L.MISSION_SUMMARY_W, L.MISSION_SUMMARY_H, 12,
+      '#14323be8', '#f5d49366', 1.5);
+    this.label(c, 'MISSIONS', L.MISSION_SUMMARY_X + 20, L.MISSION_SUMMARY_Y + 26, '#cecca9', 11);
+    s.missions.forEach((m, i) => {
+      const y = L.MISSION_SUMMARY_Y + 52 + i * 24;
+      A.text(c, m.done ? '✓' : '○', L.MISSION_SUMMARY_X + 20, y, 13, m.done ? P.mint : '#ffe0a0');
+      A.text(c, m.label, L.MISSION_SUMMARY_X + 42, y, 12, m.done ? P.mint : '#ffe0a0');
+      A.text(c, m.progress + '/' + m.target, L.MISSION_SUMMARY_X + L.MISSION_SUMMARY_W - 16, y, 12,
+        m.done ? P.mint : '#fff0c7', 'right');
     });
     A.box(c, 65, 596, 416, 58, 12, P.gold, '#fff0bb', 2);
     A.text(c, 'R / SPACE / CLICK  ·  RUN AGAIN', 273, 632, 19, P.ink, 'center');

@@ -543,9 +543,13 @@ GB.Art.turkey = function (c, x, y, k = 1, pose = {}) {
   c.restore();
 };
 /** Animate Bramble's readable chase, reach, stumble and dizzy poses with a swinging net. */
-GB.Art.farmer = function (c, x, y, t, stunned = false, lunge = 0, k = 1, trip = 0, riding = false) {
+GB.Art.farmer = function (c, x, y, t, stunned = false, lunge = 0, k = 1, trip = 0, riding = false,
+  mood = 'CALM') {
   const A = this, stumble = trip > 0, reach = stunned || stumble ? 0 : lunge;
   const stride = Math.sin(t * 14), wobble = Math.sin(t * 7);
+  // Mood reads at a glance: flushed face, a faster net swing, steam from the ears.
+  const face = mood === 'ENRAGED' ? '#d95f4a' : mood === 'ANGRY' ? '#e8956a' : '#efb879';
+  const swingRate = mood === 'ENRAGED' ? 1.7 : mood === 'ANGRY' ? 1.35 : 1;
   c.save();
   c.translate(x, y);
   c.scale(k, k);
@@ -558,7 +562,7 @@ GB.Art.farmer = function (c, x, y, t, stunned = false, lunge = 0, k = 1, trip = 
   A.path(c, [[-28, -95], [-17, -95], [-13, -65], [17, -65], [22, -95], [32, -95], [33, -35], [-31, -35]], '#294d5a',
     '#1b343e', 3);
   A.box(c, -10, -66, 26, 24, 3, '#54818a');
-  A.ellipse(c, 3, -120, 27, 31, '#efb879', .1, '#724a35', 3);
+  A.ellipse(c, 3, -120, 27, 31, face, .1, '#724a35', 3);
   A.ellipse(c, 28, -113, 12, 8, '#e59a69');
   if (stunned) {
     for (const ex of [-1, 19]) {
@@ -589,11 +593,24 @@ GB.Art.farmer = function (c, x, y, t, stunned = false, lunge = 0, k = 1, trip = 
   A.box(c, -31, -156, 57, 24, 5, '#b77f45', '#604c35', 3);
   A.ellipse(c, -2, -136, 49, 8, '#d5aa66', 0, '#604c35', 3);
   A.box(c, -28, -144, 53, 9, 0, '#6c5140');
+  if (!stunned && mood !== 'CALM') {
+    // Steam from the ears: one wisp when angry, three when enraged.
+    const wisps = mood === 'ENRAGED' ? 3 : 1;
+    for (let i = 0; i < wisps; i++) {
+      const wx = -18 + i * 18 + Math.sin(t * 6 + i * 2) * 4;
+      const wy = -172 - i * 9 - ((t * 14 + i * 11) % 12);
+      c.save();
+      c.globalAlpha = .5;
+      A.ellipse(c, wx, wy, 5, 9, '#f3e9d7');
+      c.restore();
+    }
+  }
   const pump = stumble ? Math.sin(t * 19) * 45 : stride * 18;
   A.line(c, [[-29, -86], [-59, -86 + pump], [-67, -113 + pump]], '#c17b52', 13);
   c.save();
   c.translate(29, -86);
-  const swing = stunned ? -.5 + wobble * .18 : stumble ? Math.sin(t * 13) * .9 : -.58 + stride * .16 + reach * 1.5;
+  const swing = stunned ? -.5 + wobble * .18 : stumble ? Math.sin(t * 13) * .9 :
+    -.58 + stride * .16 * swingRate + reach * 1.5;
   c.rotate(swing);
   A.line(c, [[0, 0], [30, -24], [43, -47]], '#efb879', 14);
   A.line(c, [[43, -43], [50, -142]], '#e6c58c', 6);

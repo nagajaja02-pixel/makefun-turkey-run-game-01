@@ -41,18 +41,48 @@ const SET_PIECES = Object.freeze({
     distance: GB.C.FINALE_DISTANCE
   })
 });
+/** Farmer moods by pursuit gap; each mood shouts from its own pool. */
+const FARMER_MOOD_LINES = Object.freeze({
+  CALM: Object.freeze([
+    'DINNER IS SERVED!',
+    'COME BACK, ENTRÉE!',
+    'THANKSGIVING IS NOT CANCELLED!',
+    'MY OVEN IS ALREADY HOT!',
+    'ONE WAY OR ANOTHER, YOU ARE DINNER!'
+  ]),
+  ANGRY: Object.freeze([
+    'THAT DRUMSTICK IS MINE!',
+    'NO TURKEY ESCAPES MY KITCHEN!',
+    'GET BACK HERE, DINNER!',
+    'I CAN SMELL THE GRAVY ALREADY!',
+    'YOU CAN RUN, BUT YOU CANNOT HIDE!'
+  ]),
+  ENRAGED: Object.freeze([
+    'RRRRGH! COME HERE!',
+    'THAT BIRD IS MINE!',
+    'NO MORE MR. NICE FARMER!',
+    'I WILL CATCH YOU IF IT KILLS ME!',
+    'DINNER! DINNER! DINNER!'
+  ])
+});
 /** Rotating chase banter; the game cycles by clock so no line repeats back-to-back. */
 const FARMER_LINES = Object.freeze([
-  'DINNER IS SERVED!',
-  'COME BACK, ENTRÉE!',
-  'THAT DRUMSTICK IS MINE!',
-  'NO TURKEY ESCAPES MY KITCHEN!',
-  'GET BACK HERE, DINNER!',
-  'I CAN SMELL THE GRAVY ALREADY!',
-  'THANKSGIVING IS NOT CANCELLED!',
-  'YOU CAN RUN, BUT YOU CANNOT HIDE!',
-  'MY OVEN IS ALREADY HOT!',
-  'ONE WAY OR ANOTHER, YOU ARE DINNER!'
+  ...FARMER_MOOD_LINES.CALM, ...FARMER_MOOD_LINES.ANGRY, ...FARMER_MOOD_LINES.ENRAGED
+]);
+/** Twelve original missions; each run draws three deterministically from the seed. */
+const MISSIONS = Object.freeze([
+  Object.freeze({ id: 'corn', label: 'CORN HOARDER', target: 25, kind: 'corn' }),
+  Object.freeze({ id: 'golden', label: 'GOLD RUSH', target: 1, kind: 'golden' }),
+  Object.freeze({ id: 'slides', label: 'SLIDE ARTIST', target: 3, kind: 'slides' }),
+  Object.freeze({ id: 'shaves', label: 'CLOSE CALL', target: 5, kind: 'shaves' }),
+  Object.freeze({ id: 'stuns', label: 'CORN-FUSED', target: 2, kind: 'stuns' }),
+  Object.freeze({ id: 'shield', label: 'PUMPKIN GUARD', target: 1, kind: 'shield' }),
+  Object.freeze({ id: 'magnet', label: 'CORN COMET', target: 1, kind: 'magnet' }),
+  Object.freeze({ id: 'pie', label: 'PIE POWER', target: 1, kind: 'pie' }),
+  Object.freeze({ id: 'combo', label: 'COMBO KING', target: 4, kind: 'combo' }),
+  Object.freeze({ id: 'streak', label: 'CLEAN STREAK', target: 12, kind: 'streak' }),
+  Object.freeze({ id: 'spotless', label: 'SPOTLESS BIOME', target: 1, kind: 'spotless' }),
+  Object.freeze({ id: 'feathers', label: 'FEATHER KEEPER', target: 5, kind: 'feathers' })
 ]);
 const TURKEY_LINES = Object.freeze([
   'NOT TODAY, CHEF!',
@@ -71,7 +101,40 @@ GB.Level = {
   OBSTACLE_PHRASES,
   SET_PIECES,
   FARMER_LINES,
+  FARMER_MOOD_LINES,
+  MISSIONS,
   TURKEY_LINES,
+  /** Farmer mood from the pursuit gap: far is calm, close is enraged. */
+  farmerMood(gap) {
+    return gap >= GB.C.MOOD_CALM_GAP ? 'CALM' : gap >= GB.C.MOOD_ANGRY_GAP ? 'ANGRY' : 'ENRAGED';
+  },
+  /** Pick three distinct missions deterministically from the run seed. */
+  selectMissions(seed) {
+    const rand = GB.random(seed + GB.C.MISSION_SEED_OFFSET);
+    const pool = this.MISSIONS.map((m, i) => i);
+    const picked = [];
+    while (picked.length < 3 && pool.length)
+      picked.push(pool.splice(Math.floor(rand() * pool.length), 1)[0]);
+    return picked.map(i => this.MISSIONS[i]);
+  },
+  /** Current progress toward one mission from the live run counters. */
+  missionProgress(s, mission) {
+    switch (mission.kind) {
+      case 'corn': return s.corn;
+      case 'golden': return s.goldenCorn;
+      case 'slides': return s.perfectSlides;
+      case 'shaves': return s.nearMisses;
+      case 'stuns': return s.decoyStuns;
+      case 'shield': return s.shieldPickups;
+      case 'magnet': return s.magnetPickups;
+      case 'pie': return s.piePickups;
+      case 'combo': return s.bestCombo;
+      case 'streak': return s.comboCount;
+      case 'spotless': return s.spotlessBiomes;
+      case 'feathers': return s.lives;
+      default: return 0;
+    }
+  },
   hazardRules: Object.freeze({
     scarecrow: {
       biome: 1, reaction: 'jump', telegraph: 'JUMP', hitbox: 'straw', lookahead: .65, weight: 1.25
@@ -148,6 +211,10 @@ GB.Level = {
   },
   /** Short set-pieces also refill one feather and clear the farmer's pressure. */
   checkpoint(s, next) {
+    // A biome finished without damage counts toward the spotless mission.
+    if (s.livesLost === s.biomeStartLivesLost)
+      s.spotlessBiomes++;
+    s.biomeStartLivesLost = s.livesLost;
     const piece = SET_PIECES[BIOMES[next - 1].setPiece];
     Object.assign(s, {
       biome: next,

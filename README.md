@@ -6,6 +6,8 @@
 
 The make.fun entry `turkey-run-game-01` is an original, fully offline turkey escape game. Run from Gobblebrook Farm through the pumpkin patch and the farmhouse kitchen-yard to a sunrise freedom gate. Artwork is procedural Canvas 2D; effects and barn-folk music are synthesized with WebAudio. The game uses classic scripts, no external assets, no network requests, no storage and no build step.
 
+**3 biomes · 10 hazards · 3 power-ups · 12 missions · 3 farmer moods · 19 sounds.**
+
 ## How to run
 
 From the repository root, start the local server with Node 22+:
@@ -41,6 +43,8 @@ Each test command exits nonzero on failure. The combined runner reports PASS or 
 
 A run takes about 2½ minutes. Keep five feathers intact, collect corn, build a clean-escape combo and use decoys to keep Farmer Bramble at a comfortable distance. Biome checkpoints restore one feather. The course uses seed 271128; change it with `?seed=123`.
 
+Each run draws three missions from a pool of twelve (collect corn, perfect slides, close shaves, decoy stuns, a golden corn, a damage-free biome, shield, magnet, pie, a ×4 combo, a clean streak, and a flawless escape). The HUD mission card tracks them with progress ticks; finishing one pays a 500-point bonus and the end screen lists them with check marks. Farmer Bramble's mood follows the chase — CALM when he trails, ANGRY as he closes in, ENRAGED when he is on your tail — with a flushed face, a faster net swing, steam from his ears and a different taunt pool for each mood.
+
 | Input | Action |
 | --- | --- |
 | Space / Up | Jump; hold for height; press again for one midair flap, then hold to glide |
@@ -53,7 +57,7 @@ A run takes about 2½ minutes. Keep five feathers intact, collect corn, build a 
 
 Jump presses have a 0.12-second landing buffer and 0.08 seconds of coyote time after leaving the ground. Rolling pumpkins, fence gaps, ovens and vents call for a jump; flying and swinging knives call for a slide. A pumpkin shield absorbs one hit and pie grants four seconds of speed. Hazards touched during damage invulnerability do not earn clean escapes or increase the combo. Audio starts on the first input; switching windows pauses play.
 
-Winning with all five lives kept earns LEGENDARY. A flawless win with at least 95,000 points in at most 140 seconds earns MYTHIC GOBBLER. Wins with any lives lost earn FREE-RANGE HERO, even if checkpoints restore the missing feathers. A loss earns DINNER DODGER. Every escape also earns a medal from the final score: GOLD at 90,000, SILVER at 70,000 and BRONZE at 50,000. The end screen reports corn collected, close shaves, perfect slides and total time, and the best score is kept in memory across runs and shown on the title and end screens.
+Winning with all five lives kept earns LEGENDARY. A flawless win with at least 95,000 points in at most 140 seconds earns MYTHIC GOBBLER. Wins with any lives lost earn FREE-RANGE HERO, even if checkpoints restore the missing feathers. A loss earns DINNER DODGER. Every escape also earns a medal from the final score: GOLD at 90,000, SILVER at 70,000 and BRONZE at 50,000. The end screen reports corn collected, close shaves, perfect slides and total time, plus a mission summary with check marks, and the best score is kept in memory across runs and shown on the title and end screens.
 
 The barn-folk music follows the chase: it quickens and thickens when Farmer Bramble closes within 11 metres and relaxes when he is stunned. Scarecrows rustle, pumpkin carts rumble, boiling pots bubble, oven doors slam, the corn magnet hums, golden corn chimes, buckets clatter, the wheelbarrow rattles and the sunrise dash plays a fanfare. Farmer Bramble and Gobbleston trade rotating taunts and quips while you run; the pause menu lists every control and the current sound state.
 
@@ -66,13 +70,13 @@ The twelve classic scripts load in dependency order under `window.GB`.
 - `game/src/rng.js`: independent reproducible random streams for course generation and effects.
 - `game/src/input.js`: keyboard and pointer listeners, held keys and consumable input edges.
 - `game/src/audio.js`: WebAudio sound synthesis and the barn-folk music sequencer. Music intensity follows the farmer gap and stun state; scarecrow, cart, pot, door, magnet, golden corn, bucket, wheelbarrow and finale each have a distinct synthesized effect.
-- `game/src/art.js`: Canvas primitives, procedural scenery, actors, hazards and collectibles.
+- `game/src/art.js`: Canvas primitives, procedural scenery, actors, hazards and collectibles. The farmer renders his mood: a flushed face, a faster net swing and steam from the ears when angry or enraged.
 - `game/src/entities.js`: factories for player, farmer, hazards, pickups and corn decoys.
-- `game/src/level.js`: seeded obstacle selection, course generation and checkpoint set-pieces. FARMER_LINES and TURKEY_LINES are the rotating chase banter pools; SET_PIECES names each set-piece sound.
+- `game/src/level.js`: seeded obstacle selection, course generation and checkpoint set-pieces. MISSIONS is the twelve-mission pool with deterministic per-seed selection and progress evaluation; `farmerMood` maps the pursuit gap to CALM, ANGRY or ENRAGED and FARMER_MOOD_LINES holds one taunt pool per mood; TURKEY_LINES is the rotating turkey quip pool; SET_PIECES names each set-piece sound.
 - `game/src/physics.js`: jump/flap/slide motion, shared hitbox geometry, proximity and damage rules.
 - `game/src/particles.js`: bounded weather, action fragments, boost trails and popup lifetimes.
-- `game/src/ui.js`: title, chase HUD, pause overlay, ranks, medals, end-screen stats panel and both comic endings.
-- `game/src/game.js`: scene transitions, fixed-step chase simulation, pilot and showcase composition. Tracks corn collected and the in-memory best score; drives music intensity and rotating dialogue from the run clock.
+- `game/src/ui.js`: title, chase HUD, pause overlay, ranks, medals, end-screen stats panel and both comic endings. The HUD shows the mission card with progress ticks, the farmer mood pill and the active power-up row; the title carries the content line; the end screen adds a mission summary with check marks.
+- `game/src/game.js`: scene transitions, fixed-step chase simulation, pilot and showcase composition. Tracks corn collected, mission counters and the in-memory best score; `syncMissions` awards each finished mission once; drives music intensity, farmer mood and rotating dialogue from the run clock.
 - `game/src/main.js`: classic-script boot, optional seed and `?shot=title|play1|play2|end` staging.
 - `tools/`: rules simulation, browser QA, shot capture/manifest and package validation utilities.
 - `tests/`: collision/damage, five-seed pilot, idle-capture and Phase E regression suites with a combined runner.
@@ -93,7 +97,7 @@ hazardRules supplies weighted additions, telegraphs, hitbox categories, lookahea
 
 The four images in `screenshots/` are real Chromium captures produced by `tools/capture-shots.mjs`. The pilot plays the actual course and freezes the resulting states, using the same entities, physics, hazards, HUD and renderer as live play. Images are captured directly without editing or compositing. Both capture and browser QA read the four-shot manifest at `tools/shots.json`.
 
-The shots show the breadth of the game: (1) the storybook title with the power-up icons, (2) the golden-hour pumpkin patch with the scarecrow, the rolling pumpkin cart, the golden corn, the corn magnet and the shielded turkey, (3) the kitchen finale with the boiling pot, the flaming oven, the flying knife and the decoy hitting the farmer, and (4) the escaped ending with the stats panel and the medal rosette.
+The shots show the breadth of the game: (1) the storybook title with the power-up icons and the content line, (2) the golden-hour pumpkin patch with the scarecrow, the rolling pumpkin cart, the golden corn, the corn magnet and the shielded turkey, plus the mission card, the power-up row and the farmer mood label together, (3) the kitchen finale with the boiling pot, the flaming oven, the flying knife and the decoy hitting the farmer, and (4) the escaped ending with the stats panel, the medal rosette and the mission summary.
 
 `qa-report.json` records passing browser QA: all four shot states, keyboard and pointer controls, a full escaped run, a natural caught state, no browser errors and zero nonlocal requests. See `QA.md` for coverage and reproduction commands. Chromium captures and browser QA are refreshed after upgrade changes.
 

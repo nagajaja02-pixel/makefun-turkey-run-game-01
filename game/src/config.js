@@ -34,6 +34,12 @@ GB.C = Object.freeze({
   MAGNET_PULL_SPEED: 620,
   GOLDEN_CORN_BONUS: 5,
   GOLDEN_CORN_CHANCE: .07,
+  MISSION_BONUS: 500,
+  MISSION_SEED_OFFSET: 101,
+  MOOD_CALM_GAP: 190,
+  MOOD_ANGRY_GAP: 110,
+  MISSION_POPUP_X: 640,
+  MISSION_POPUP_Y: 150,
   CHECKPOINT_FEATHERS: 1,
   CHECKPOINT_GAP: 275,
   CHECKPOINT_BANNER_TIME: 4,
@@ -253,7 +259,25 @@ GB.Layout = Object.freeze({
   /** End-screen stats grid: every column is at least this wide. */
   STATS_COL_W: 112,
   STATS_LABEL_SIZE: 9,
-  STATS_LABEL_SPACING: 1
+  STATS_LABEL_SPACING: 1,
+  /** Mission card: top-right, under the feathers card; three rows of 22 px. */
+  MISSION_CARD_X: 923,
+  MISSION_CARD_Y: 126,
+  MISSION_CARD_W: 332,
+  MISSION_CARD_H: 84,
+  /** Farmer mood pill: bottom-left, above the pursuer warning. */
+  MOOD_PILL_X: 27,
+  MOOD_PILL_Y: 612,
+  MOOD_PILL_W: 132,
+  MOOD_PILL_H: 30,
+  /** Gobble combo sits below the mission card, clear of its bottom edge. */
+  COMBO_Y: 260,
+  COMBO_LABEL_Y: 279,
+  /** End-screen mission summary panel, top-right. */
+  MISSION_SUMMARY_X: 700,
+  MISSION_SUMMARY_Y: 72,
+  MISSION_SUMMARY_W: 505,
+  MISSION_SUMMARY_H: 104
 });
 GB.Showcase = Object.freeze({
   OVEN_X: 6000,
